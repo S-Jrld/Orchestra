@@ -3,7 +3,7 @@
 > Current single-task truth. Overwrite when complete; keep under 30 lines.
 
 ## Goal
-Diagnose and fix account creation, verification email timeout, login token storage, and protected workspace routing on branch `PMsena`.
+Fix PostgreSQL migration 000037 foreign key constraint failure on empty database and check constraint failure during rollback in PR #70.
 
 ## Classification
 - **Tier**: Normal
@@ -11,16 +11,14 @@ Diagnose and fix account creation, verification email timeout, login token stora
 - **Activated Roles**: Principal Full-Stack Architect
 
 ## Key Artifacts & Commits
-- Git Commits: `c46bba6` (migration constraint), `768257e` (schema sync), `e1150ff` (auth fixes) on branch `PMsena`
-- Backend: [`notification_service.py`](file:///home/lnxjs/Projects/REACH/Backend/app/services/notification_service.py)
-- Frontend: [`CreateAccountPage.tsx`](file:///home/lnxjs/Projects/REACH/Frontend/src/pages/auth/CreateAccountPage.tsx), [`SignInPage.tsx`](file:///home/lnxjs/Projects/REACH/Frontend/src/pages/auth/SignInPage.tsx), [`reachApi.ts`](file:///home/lnxjs/Projects/REACH/Frontend/src/api/reachApi.ts), [`AppRoutes.tsx`](file:///home/lnxjs/Projects/REACH/Frontend/src/AppRoutes.tsx)
-- Stack: [`lifecycle.sh`](file:///home/lnxjs/Projects/REACH/scripts/lib/lifecycle.sh) (mailpit integrated)
+- PR: [OhMyIUUUUUU/REACH#70](https://github.com/OhMyIUUUUUU/REACH/pull/70)
+- Commit: `c1c0b6c` on branch `PMsena`
+- Files: [`000037_dynamic_platform_configuration.up.sql`](file:///home/lnxjs/Projects/REACH/DB/migrations/000037_dynamic_platform_configuration.up.sql), [`000037_dynamic_platform_configuration.down.sql`](file:///home/lnxjs/Projects/REACH/DB/migrations/000037_dynamic_platform_configuration.down.sql), [`02_seed_conferences.sql`](file:///home/lnxjs/Projects/REACH/DB/seeds/02_seed_conferences.sql)
 
 ## Checklist
-- [x] 1. Fix SMTP Hang: Offloaded `send_email` to background daemon thread in `notification_service.py`
-- [x] 2. Stack Integration: Added `mailpit` to `scripts/lib/lifecycle.sh` so local SMTP starts with `make start`
-- [x] 3. Client Validation: Added live password criteria tracker matching OWASP regex to `CreateAccountPage.tsx`
-- [x] 4. Token Storage: Ensured `reachApi.auth.login` calls `setTokens` before resolving
-- [x] 5. Flow Routing: Redirected post-registration to `/login` with pre-filled email and banner in `AppRoutes.tsx`
-- [x] 6. Container Deploy: Rebuilt `reach_frontend` and restarted `reach_api`
-- [x] 7. E2E Verification: HTTP registration + login + `/auth/me` return 200 OK; Mailpit captures token email
+- [x] 1. Root Cause ID: Migration 000037 attempted unconditional INSERT referencing unseeded conference FK
+- [x] 2. Up Script Fix: Guarded format/slot inserts with `WHERE EXISTS (SELECT 1 FROM conferences...)`
+- [x] 3. Down Script Fix: Added `DELETE FROM presentation_formats WHERE duration_minutes <= 0` before restoring `> 0` check
+- [x] 4. Seeding: Moved primary conference settings & format/slot seeds into `02_seed_conferences.sql`
+- [x] 5. Local Test: Verified `./scripts/reach migrate test`, `./scripts/reach db seed` (idempotent), and `./scripts/reach check`
+- [x] 6. CI Delivery: Pushed commit `c1c0b6c` to `origin/PMsena`; CI migration gate passed in 38s
