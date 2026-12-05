@@ -7,6 +7,7 @@
   "summary": "Standardized modern web best practices, HTML/CSS/DOM patterns, client-side JS APIs, accessibility, and Core Web Vitals guidance.",
   "source": {
     "repo": "https://github.com/GoogleChrome/modern-web-guidance.git",
+    "revision": "main",
     "license": "Apache-2.0",
     "upstream_author": "Google Chrome Team"
   },
