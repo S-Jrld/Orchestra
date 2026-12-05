@@ -16,13 +16,23 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.ruff_cache/
+
+# Local artifacts & foreign data
+storage/
+reports/
+specs/
 
 # Local execution runs
-.orchestra/runs/*.json
+.orchestra/runs/
 .orchestra/reviews/*.md
 .orchestra/reports/*.md
 .orchestra/escalations/*.md
+.orchestra/cache/
 .orchestra/audit.jsonl
 .orchestra/*.db
 .orchestra/*.db-journal
 !.orchestra/.gitkeep
+
+# ask-vault local runtime cache
+.agents/runtime/

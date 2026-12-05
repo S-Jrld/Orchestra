@@ -23,8 +23,9 @@ class RunAnalyticsDB:
 
     @contextmanager
     def _get_connection(self):
-        conn = sqlite3.connect(str(self.db_path))
+        conn = sqlite3.connect(str(self.db_path), timeout=30.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
         try:
             with conn:
                 yield conn
@@ -32,9 +33,11 @@ class RunAnalyticsDB:
             conn.close()
 
     def init_db(self) -> None:
-        """Initializes SQLite schema and indexes."""
+        """Initializes SQLite schema, WAL mode, and indexes."""
         with self._get_connection() as conn:
             cursor = conn.cursor()
+            cursor.execute("PRAGMA journal_mode = WAL;")
+            cursor.execute("PRAGMA busy_timeout = 5000;")
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS runs (
                     run_id TEXT PRIMARY KEY,
@@ -79,7 +82,7 @@ class RunAnalyticsDB:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_runs_created_at ON runs (created_at)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_step_runs_run_id ON step_runs (run_id)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_step_runs_role ON step_runs (agent_role)")
-            conn.commit()
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_step_runs_run_step ON step_runs (run_id, step_id)")
 
     def index_run(self, run: RunRecord) -> None:
         """Upserts a run record and its steps into the SQLite database."""
@@ -370,6 +373,16 @@ class RunAnalyticsDB:
                 "remediation_efficiency_percent": remediation_efficiency,
                 "roles": role_breakdown,
             }
+
+    def get_agent_metrics(self) -> List[Dict[str, Any]]:
+        """Retrieves aggregated call counts and token usage grouped by agent role."""
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT agent_role, COUNT(*) as calls, SUM(total_tokens) as tokens
+                FROM step_runs GROUP BY agent_role
+            """)
+            return [dict(r) for r in cursor.fetchall()]
 
     def suggest_rule_improvements(self, min_occurrences: int = 1) -> List[Dict[str, str]]:
         """Analyzes historical step failures and retries to synthesize actionable rule/protocol refinements."""

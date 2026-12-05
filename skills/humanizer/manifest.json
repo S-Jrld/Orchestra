@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "id": "humanizer",
+  "name": "Humanizer Prose De-AI Engine",
+  "version": "4.0.0",
+  "kind": "task-leaf",
+  "summary": "Rewrite AI-sounding text so it reads naturally without changing factual substance, removing 26 synthetic AI writing patterns.",
+  "source": {
+    "repo": "https://github.com/blader/humanizer.git",
+    "revision": "v4.0.0",
+    "license": "MIT",
+    "upstream_author": "blader"
+  },
+  "triggers": {
+    "intents": [
+      "humanize text",
+      "remove ai writing",
+      "de-ai prose",
+      "natural prose editing",
+      "remove ai tells",
+      "rewrite ai text"
+    ],
+    "keywords": [
+      "humanizer",
+      "humanize",
+      "de-ai",
+      "ai writing",
+      "prose polish",
+      "signs of ai"
+    ],
+    "command_triggers": [
+      "/humanize",
+      "/humanizer"
+    ]
+  },
+  "capabilities": [
+    "ai_tell_removal",
+    "prose_refactoring",
+    "synthetic_rhythm_stripping",
+    "formatting_cleanliness",
+    "meaning_preservation"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 1200,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

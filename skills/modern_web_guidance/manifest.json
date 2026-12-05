@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "id": "modern_web_guidance",
+  "name": "Modern Web Guidance",
+  "version": "1.0.0",
+  "kind": "task-leaf",
+  "summary": "Standardized modern web best practices, HTML/CSS/DOM patterns, client-side JS APIs, accessibility, and Core Web Vitals guidance.",
+  "source": {
+    "repo": "https://github.com/GoogleChrome/modern-web-guidance.git",
+    "license": "Apache-2.0",
+    "upstream_author": "Google Chrome Team"
+  },
+  "triggers": {
+    "intents": [
+      "modern web standards",
+      "html css guidance",
+      "web platform apis",
+      "accessible dialogs popovers",
+      "container queries",
+      "view transitions",
+      "scroll-driven animations",
+      "form validation best practices",
+      "core web vitals optimization"
+    ],
+    "keywords": [
+      "modern-web-guidance",
+      "web guidance",
+      "html5",
+      "css3",
+      "popover",
+      "dialog",
+      "container-queries",
+      "view-transitions",
+      "cwv"
+    ],
+    "command_triggers": [
+      "/modern-web-guidance"
+    ]
+  },
+  "capabilities": [
+    "modern_web_standards",
+    "html_css_guidance",
+    "client_side_js_apis",
+    "accessibility_patterns",
+    "core_web_vitals"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  }
+}

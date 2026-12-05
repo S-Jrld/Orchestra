@@ -22,6 +22,7 @@ from orchestra.pr.safety import (
     WorkspaceSafetyError,
     WorkspaceSafetyWrapper,
 )
+from orchestra.pr.structure import RepositoryStructureInspector
 from orchestra.pr.synthesizer import ReviewSynthesizer
 from orchestra.pr.verification import (
     MissingEnvironmentBlockerError,
@@ -29,24 +30,25 @@ from orchestra.pr.verification import (
 )
 
 __all__ = [
-    "WorkspaceSafetyWrapper",
-    "WorkspaceSafetyError",
-    "GitConflictBlockerError",
-    "MissingEnvironmentBlockerError",
-    "PRIngestionPipeline",
-    "PRIngestionError",
-    "DependencyGraphTracer",
-    "TerminalVerificationRunner",
-    "MultiDimensionalEvaluator",
-    "ConventionalCommentsFormatter",
-    "ReviewSynthesizer",
-    "PRMetadata",
     "ChangedFile",
-    "VerificationOutcome",
-    "ReviewFinding",
+    "ConventionalCommentsFormatter",
+    "DependencyGraphTracer",
     "FindingCategory",
     "FindingSeverity",
-    "ReviewVerdict",
-    "WorkspaceSnapshot",
+    "GitConflictBlockerError",
+    "MissingEnvironmentBlockerError",
+    "MultiDimensionalEvaluator",
+    "PRIngestionError",
+    "PRIngestionPipeline",
+    "PRMetadata",
     "PRReviewReport",
+    "RepositoryStructureInspector",
+    "ReviewFinding",
+    "ReviewSynthesizer",
+    "ReviewVerdict",
+    "TerminalVerificationRunner",
+    "VerificationOutcome",
+    "WorkspaceSafetyError",
+    "WorkspaceSafetyWrapper",
+    "WorkspaceSnapshot",
 ]

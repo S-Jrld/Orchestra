@@ -1,9 +1,13 @@
-"""Orchestra Workflow DAG execution engine."""
+"""Orchestra Workflow DAG execution engine with concurrent scheduling, checkpoints, and deterministic reconciliation."""
 
 from __future__ import annotations
 
+import concurrent.futures
+import json
+import threading
 import time
 import uuid
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
@@ -18,6 +22,7 @@ from orchestra.models import (
     WorkflowDefinition,
     WorkflowStep,
 )
+from orchestra.reconciliation.engine import ReconciliationEngine
 from orchestra.security.policy import SecurityPolicyEngine
 from orchestra.workflow.scheduler import StepScheduler
 from orchestra.workflow.state import RunStateManager
@@ -25,7 +30,7 @@ from orchestra.workflow.verifier import WorkflowVerifier
 
 
 class WorkflowEngine:
-    """Executes declarative workflow DAGs with deterministic state management and verification."""
+    """Executes declarative workflow DAGs with deterministic state management, concurrency, and verification."""
 
     def __init__(
         self,
@@ -34,16 +39,18 @@ class WorkflowEngine:
         state_manager: RunStateManager,
         budget_manager: BudgetManager,
         security_engine: SecurityPolicyEngine,
-        max_workers: int = 2,
+        max_workers: int = 4,
     ):
         self.workflow = workflow
         self.adapter = adapter
         self.state_manager = state_manager
         self.budget_manager = budget_manager
         self.security_engine = security_engine
-        self.max_workers = max_workers
-        self.scheduler = StepScheduler(workflow.steps, max_workers=max_workers)
+        self.max_workers = max(1, max_workers)
+        self.scheduler = StepScheduler(workflow.steps, max_workers=self.max_workers)
         self.verifier = WorkflowVerifier()
+        self.reconciliation_engine = ReconciliationEngine(getattr(state_manager, "root", Path(".")))
+        self._lock = threading.Lock()
 
     def run(
         self,
@@ -67,20 +74,52 @@ class WorkflowEngine:
         )
 
         completed_steps: Set[str] = set()
+        active_step_ids: Set[str] = set()
         step_results: Dict[str, StructuredResult] = {}
+        active_futures: Dict[concurrent.futures.Future, WorkflowStep] = {}
 
         try:
-            while len(completed_steps) < len(self.workflow.steps):
-                ready_steps = self.scheduler.get_ready_steps(completed_steps, set())
-                if not ready_steps:
-                    # Check if all remaining steps were blocked
-                    remaining = [s.id for s in self.workflow.steps if s.id not in completed_steps]
-                    raise RuntimeError(f"Workflow deadlocked: unable to schedule remaining steps: {remaining}")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+                while len(completed_steps) < len(self.workflow.steps):
+                    # 1. Dispatch ready, non-conflicting steps up to max_workers
+                    ready_steps = self.scheduler.get_ready_steps(completed_steps, active_step_ids)
+                    for step in ready_steps:
+                        active_step_ids.add(step.id)
+                        fut = executor.submit(
+                            self._execute_step,
+                            actual_run_id,
+                            step,
+                            context_items,
+                            step_results,
+                        )
+                        active_futures[fut] = step
 
-                # Execute ready steps
-                for step in ready_steps:
-                    self._execute_step(actual_run_id, step, context_items, step_results)
-                    completed_steps.add(step.id)
+                    if not active_futures:
+                        remaining = [s.id for s in self.workflow.steps if s.id not in completed_steps]
+                        raise RuntimeError(f"Workflow deadlocked: unable to schedule remaining steps: {remaining}")
+
+                    # 2. Wait for at least one future to complete
+                    done, _ = concurrent.futures.wait(
+                        active_futures.keys(),
+                        return_when=concurrent.futures.FIRST_COMPLETED,
+                    )
+
+                    for fut in done:
+                        step = active_futures.pop(fut)
+                        active_step_ids.discard(step.id)
+                        exc = fut.exception()
+                        if exc is not None:
+                            # Cancel remaining uncompleted steps
+                            self._cancel_remaining_steps(actual_run_id, completed_steps, active_step_ids)
+                            raise exc
+                        completed_steps.add(step.id)
+
+            # Reconcile all results deterministically
+            deps_map = {s.id: s.dependencies for s in self.workflow.steps}
+            merged = self.reconciliation_engine.merge_results(
+                list(step_results.values()),
+                step_dependencies=deps_map,
+            )
 
             # Evaluate final acceptance criteria
             self._evaluate_final_acceptance(actual_run_id, step_results)
@@ -92,6 +131,20 @@ class WorkflowEngine:
 
         return self.state_manager.load_run(actual_run_id)
 
+    def _cancel_remaining_steps(
+        self,
+        run_id: str,
+        completed_steps: Set[str],
+        active_step_ids: Set[str],
+    ) -> None:
+        with self._lock:
+            for s in self.workflow.steps:
+                if s.id not in completed_steps and s.id not in active_step_ids:
+                    try:
+                        self.state_manager.update_step(run_id, s.id, StepStatus.CANCELLED)
+                    except Exception:
+                        pass
+
     def _execute_step(
         self,
         run_id: str,
@@ -99,10 +152,12 @@ class WorkflowEngine:
         context_items: Optional[Dict[str, str]],
         step_results: Dict[str, StructuredResult],
     ) -> None:
-        self.state_manager.update_step(run_id, step.id, StepStatus.RUNNING)
+        with self._lock:
+            self.state_manager.update_step(run_id, step.id, StepStatus.RUNNING)
 
         # 1. Budget check
-        self.budget_manager.check_can_dispatch(estimated_tokens=800)
+        with self._lock:
+            self.budget_manager.check_can_dispatch(estimated_tokens=800)
 
         # 2. Security checks on target files
         for target_file in step.target_files:
@@ -128,11 +183,9 @@ class WorkflowEngine:
         last_error = ""
 
         while retries <= step.retry_limit:
-            # Active step execution context
             step_context = dict(context_items or {})
 
             if retries > 0:
-                # Close the AI delegation loop: feed failure evidence directly into contract
                 contract.input_artifacts["delegation_status"] = "remediation"
                 contract.input_artifacts["last_failure_reason"] = last_error
                 contract.input_artifacts["remediation_attempt"] = f"Attempt {retries + 1} of {step.retry_limit + 1}"
@@ -144,24 +197,37 @@ class WorkflowEngine:
                     "last_failure_reason": last_error,
                     "remediation_attempt": str(retries + 1),
                 })
-                self.state_manager.update_step(
-                    run_id,
-                    step.id,
-                    StepStatus.RUNNING,
-                    retry_count=retries,
-                    error_message=f"Remediating retry {retries}: {last_error[:120]}",
-                )
+                with self._lock:
+                    self.state_manager.update_step(
+                        run_id,
+                        step.id,
+                        StepStatus.RUNNING,
+                        retry_count=retries,
+                        error_message=f"Remediating retry {retries}: {last_error[:120]}",
+                    )
 
             try:
                 result = self.adapter.invoke_step(step, contract, step_context)
 
-                # Record usage
+                # Validate result deterministically against contract
+                validation = self.reconciliation_engine.validate_result(contract, result)
+                if not validation.valid:
+                    raise RuntimeError(f"Contract reconciliation validation failed: {validation.errors}")
+
+                # Record usage thread-safely
                 in_tok = result.token_usage.get("input_tokens", 400)
                 out_tok = result.token_usage.get("output_tokens", 200)
-                self.budget_manager.record_usage(in_tok, out_tok)
+                with self._lock:
+                    self.budget_manager.record_usage(in_tok, out_tok)
 
                 # 5. On-disk verification if specified
                 if step.verification_command:
+                    ring = self.security_engine.classify_command(step.verification_command)
+                    self.security_engine.validate_action(
+                        ring=ring,
+                        target_path=step.target_files[0] if step.target_files else None,
+                        approved=False,
+                    )
                     exit_code, output = self.verifier.run_command(step.verification_command)
                     if exit_code != 0:
                         raise RuntimeError(
@@ -169,31 +235,48 @@ class WorkflowEngine:
                         )
 
                 # Step Succeeded
-                step_results[step.id] = result
-                self.state_manager.update_step(
-                    run_id,
-                    step.id,
-                    StepStatus.SUCCEEDED,
-                    token_usage={"input_tokens": in_tok, "output_tokens": out_tok, "total_tokens": in_tok + out_tok},
-                    retry_count=retries,
-                )
+                with self._lock:
+                    step_results[step.id] = result
+                    self.state_manager.update_step(
+                        run_id,
+                        step.id,
+                        StepStatus.SUCCEEDED,
+                        token_usage={"input_tokens": in_tok, "output_tokens": out_tok, "total_tokens": in_tok + out_tok},
+                        retry_count=retries,
+                    )
+
+                # Save step checkpoint
+                self._save_checkpoint(run_id, step, result)
                 return
 
             except Exception as e:
                 retries += 1
                 last_error = str(e)
                 if retries > step.retry_limit:
-                    self.state_manager.update_step(
-                        run_id,
-                        step.id,
-                        StepStatus.FAILED,
-                        error_message=last_error,
-                        retry_count=retries,
-                    )
+                    with self._lock:
+                        self.state_manager.update_step(
+                            run_id,
+                            step.id,
+                            StepStatus.FAILED,
+                            error_message=last_error,
+                            retry_count=retries,
+                        )
                     self._record_escalation(run_id, step, last_error, retries)
                     raise RuntimeError(
                         f"Delegation loop for step '{step.id}' failed after {retries} attempts: {last_error}"
                     )
+
+    def _save_checkpoint(self, run_id: str, step: WorkflowStep, result: StructuredResult) -> None:
+        """Persists step checkpoint to disk for crash recovery and inspection."""
+        workspace_root = getattr(self.state_manager, "root", Path("."))
+        checkpoint_dir = Path(workspace_root) / ".orchestra" / "runs" / run_id / "checkpoints"
+        try:
+            checkpoint_dir.mkdir(parents=True, exist_ok=True)
+            chk_file = checkpoint_dir / f"{step.id}.json"
+            data = asdict(result)
+            chk_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception:
+            pass
 
     def _record_escalation(
         self,

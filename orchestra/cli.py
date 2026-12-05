@@ -187,6 +187,22 @@ class OrchestraCLI:
         pr_rev.add_argument("--output", help="Save markdown review artifact to specific path")
         pr_rev.add_argument("--repo-dir", help="Target git repository directory (defaults to current working directory)")
 
+        # status
+        stat_p = subparsers.add_parser("status", parents=[base_parser], help="Display orchestration execution status and metrics")
+        stat_p.add_argument("--tokens", action="store_true", help="Display token breakdown across runs and layers")
+        stat_p.add_argument("--agents", action="store_true", help="Display specialist agent execution summary")
+        stat_p.add_argument("--execution", "-e", help="Specific execution/run ID to inspect")
+
+        # context
+        ctx_p = subparsers.add_parser("context", parents=[base_parser], help="Knowledge indexer and context retrieval")
+        ctx_subs = ctx_p.add_subparsers(dest="ctx_action")
+        ctx_idx = ctx_subs.add_parser("index", parents=[base_parser], help="Index workspace documents and Obsidian vault")
+        ctx_idx.add_argument("--vault", help="External Obsidian vault directory path")
+        ctx_ret = ctx_subs.add_parser("retrieve", parents=[base_parser], help="Retrieve relevant knowledge slices for a query")
+        ctx_ret.add_argument("query", help="Search or task query")
+        ctx_ret.add_argument("--vault", help="External Obsidian vault directory path")
+        ctx_ret.add_argument("--limit", type=int, default=3, help="Max slices to retrieve")
+
         args = parser.parse_args(argv)
         if not args.subcommand:
             parser.print_help()
@@ -838,7 +854,7 @@ class OrchestraCLI:
 
             # 6. Synthesis & Report Generation
             report = synthesizer.build_report(metadata, outcomes, findings, impacted)
-            out_dir = Path(args.output).parent if getattr(args, "output", None) else None
+            out_dir = Path(args.output).parent if getattr(args, "output", None) else (self.workspace_root / ".orchestra" / "reports")
             report_path = synthesizer.save_report(report, output_dir=out_dir)
             print(f"✓ Review report generated: {report_path}")
 
@@ -889,13 +905,129 @@ class OrchestraCLI:
         return res.returncode
 
     def cmd_benchmark(self, args: argparse.Namespace) -> int:
-        from tests.benchmarks.test_benchmarks import BenchmarkRunner
+        from orchestra.benchmark.runner import BenchmarkRunner
         runner = BenchmarkRunner(self.workspace_root)
         results = runner.run_benchmarks()
         if args.json:
             self._output(results, args)
         else:
             runner.print_summary(results)
+        return 0
+
+    def cmd_status(self, args: argparse.Namespace) -> int:
+        if args.execution:
+            run = self.state_manager.load_run(args.execution)
+            if not run:
+                print(f"Error: Run '{args.execution}' not found.", file=sys.stderr)
+                return 1
+            if args.json:
+                self._output(run.__dict__, args)
+            else:
+                print(f"Execution: {run.run_id}")
+                print(f"Workflow: {run.workflow_id} (Tier: {run.tier})")
+                print(f"Status: {run.status.value}")
+                print(f"Tokens: {run.total_token_usage}")
+                print("Step Progress:")
+                for s in run.step_records:
+                    print(f"  - [{s.status.value}] {s.name} ({s.agent_role}) - retries: {s.retry_count}")
+            return 0
+
+        if args.tokens:
+            if not self.state_manager.analytics_db:
+                print("Analytics DB not available.")
+                return 1
+            stats = self.state_manager.analytics_db.get_summary_stats()
+            if args.json:
+                self._output(stats, args)
+            else:
+                print("=" * 60)
+                print("🎻 ORCHESTRA TOKEN ECONOMY & USAGE ANALYTICS")
+                print("=" * 60)
+                print(f"Total Runs:          {stats.get('total_runs', 0)}")
+                print(f"Total Tokens:        {stats.get('total_tokens', 0):,}")
+                print(f"  • Input Tokens:    {stats.get('total_input_tokens', 0):,}")
+                print(f"  • Output Tokens:   {stats.get('total_output_tokens', 0):,}")
+                print(f"Estimated Cost:      ${stats.get('total_cost_usd', 0.0):.4f}")
+                print("=" * 60)
+            return 0
+
+        if args.agents:
+            if not self.state_manager.analytics_db:
+                print("Analytics DB not available.")
+                return 1
+            rows = self.state_manager.analytics_db.get_agent_metrics()
+            if args.json:
+                self._output(rows, args)
+            else:
+                print(f"{'Agent Role':<20} | {'Dispatches':<12} | {'Tokens'}")
+                print("-" * 50)
+                for r in rows:
+                    print(f"{r['agent_role']:<20} | {r['calls']:<12} | {r.get('tokens', 0):,}")
+            return 0
+
+        # Default: list recent runs
+        runs = self.state_manager.list_runs()
+        if args.json:
+            self._output(runs, args)
+        else:
+            print(f"Orchestra Runs ({len(runs)}):")
+            for r in runs[:15]:
+                status_icon = "✓" if r.get("status") == "succeeded" else "✗"
+                print(f"  {status_icon} [{r.get('status')}] {r.get('run_id')} ({r.get('workflow_id')}) - tokens: {r.get('total_tokens', 0)}")
+        return 0
+
+    def cmd_context(self, args: argparse.Namespace) -> int:
+        action = getattr(args, "ctx_action", "index") or "index"
+        from orchestra.context.builder import ContextBuilder
+
+        vault_path = getattr(args, "vault", None)
+        builder = ContextBuilder(self.workspace_root, vault_dir=vault_path)
+
+        if action == "index":
+            sections = []
+            for rel_dir in ["docs", "protocols", "specs", "spec"]:
+                d = self.workspace_root / rel_dir
+                if d.is_dir():
+                    sections.extend(builder.indexer.index_directory(d))
+            if vault_path and Path(vault_path).is_dir():
+                sections.extend(builder.indexer.index_directory(vault_path))
+
+            total_tokens = sum(s.token_count for s in sections)
+            if args.json:
+                self._output({
+                    "sections_indexed": len(sections),
+                    "total_tokens": total_tokens,
+                    "vault_path": str(vault_path) if vault_path else None,
+                }, args)
+            else:
+                print(f"✓ Indexed {len(sections)} knowledge sections (~{total_tokens:,} tokens).")
+                if vault_path:
+                    print(f"  • External Vault: {vault_path}")
+            return 0
+
+        elif action == "retrieve":
+            query = args.query
+            retriever = builder._get_knowledge_retriever()
+            results = retriever.retrieve(query, max_results=args.limit)
+            if args.json:
+                out = [
+                    {
+                        "heading": r.section.heading,
+                        "doc_path": r.section.doc_path,
+                        "score": r.score,
+                        "reason": r.reason,
+                        "snippet": r.section.content[:200],
+                    }
+                    for r in results
+                ]
+                self._output(out, args)
+            else:
+                print(f"Retrieved {len(results)} slices for query: '{query}'")
+                for r in results:
+                    print(f"\n• [{r.score:.2f}] {r.section.heading} ({r.section.doc_path})")
+                    print(f"  Reason: {r.reason}")
+                    print(f"  Snippet: {r.section.content[:150]}...")
+            return 0
         return 0
 
 

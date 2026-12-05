@@ -19,9 +19,13 @@
 3. **Typography & Layout**: Strict typographic scale, consistent spatial grid (4px/8px), no horizontal overflow on mobile viewports.
 4. **Motion & Feedback**: Micro-interactions for button clicks, hover states, and state transitions (150-250ms).
 
-## Execution
+## Execution & Live Verification
 ```bash
 # If CLI tool installed:
 impeccable context --target <component-path>
 # Or adhere directly to the craft floor rules during UI edits
+# For live UI proof via Chrome DevTools MCP:
+# - take_snapshot: verify rendered DOM tree and accessibility labels
+# - get_css_styles: inspect matched CSS rules and cascade
+# - take_screenshot: capture visual confirmation artifact
 ```

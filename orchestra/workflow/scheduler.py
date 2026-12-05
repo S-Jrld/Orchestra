@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import graphlib
+import os
 from typing import Dict, List, Set
 
 from orchestra.models import WorkflowStep
@@ -12,6 +13,8 @@ class StepScheduler:
     """Schedules workflow steps based on dependency DAG and shared-file safety."""
 
     def __init__(self, steps: List[WorkflowStep], max_workers: int = 4):
+        if len({s.id for s in steps}) < len(steps):
+            raise ValueError("Duplicate step IDs detected in workflow definition")
         self.steps = {s.id: s for s in steps}
         self.max_workers = max_workers
         self._validate_dag()
@@ -49,7 +52,7 @@ class StepScheduler:
         for a_id in active_step_ids:
             active_step = self.steps.get(a_id)
             if active_step:
-                active_files.update(active_step.target_files)
+                active_files.update(os.path.normpath(f) for f in active_step.target_files)
 
         for s_id, step in self.steps.items():
             if s_id in completed_step_ids or s_id in active_step_ids:
@@ -60,11 +63,16 @@ class StepScheduler:
             if not deps_satisfied:
                 continue
 
-            # Check for file modification conflicts with actively running steps
-            conflicts = any(f in active_files for f in step.target_files)
+            # Check for file modification conflicts with active steps or already selected ready steps
+            step_files = {os.path.normpath(f) for f in step.target_files}
+            conflicts = bool(active_files & step_files)
             if conflicts:
                 continue
 
             ready.append(step)
+            active_files.update(step_files)
 
-        return ready[: self.max_workers]
+            if len(ready) >= self.max_workers:
+                break
+
+        return ready

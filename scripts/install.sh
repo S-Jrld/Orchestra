@@ -127,6 +127,11 @@ case "$TARGET" in
             echo "✓ Staged portable skills into $AGENTS_SKILLS."
         fi
 
+        if [ "$DRY_RUN" = false ] && [ -x "$SCRIPT_DIR/ask-vault" ]; then
+            "$SCRIPT_DIR/ask-vault" --sync >/dev/null 2>&1 || true
+            echo "✓ Synced ask-vault local index."
+        fi
+
         echo ""
         if [ "$DRY_RUN" = true ]; then
             echo "✅ Dry-run completed. No files modified."
@@ -147,6 +152,13 @@ case "$TARGET" in
         safe_mkdir "$PROJ_DIR/templates"
         safe_mkdir "$PROJ_DIR/agents"
         safe_mkdir "$PROJ_DIR/.agents/skills"
+        safe_mkdir "$PROJ_DIR/.agents/scripts"
+        safe_copy "$SCRIPT_DIR/ask-vault" "$PROJ_DIR/ask-vault"
+        safe_copy "$SCRIPT_DIR/.agents/scripts/qa_cache.py" "$PROJ_DIR/.agents/scripts/qa_cache.py"
+        if [ "$DRY_RUN" = false ]; then
+            chmod +x "$PROJ_DIR/ask-vault" "$PROJ_DIR/.agents/scripts/qa_cache.py"
+            "$PROJ_DIR/ask-vault" --sync >/dev/null 2>&1 || true
+        fi
 
         for p in "$SCRIPT_DIR"/protocols/*.md; do safe_copy "$p" "$PROJ_DIR/protocols/"; done
         for t in "$SCRIPT_DIR"/templates/*.md; do safe_copy "$t" "$PROJ_DIR/templates/"; done

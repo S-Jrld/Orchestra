@@ -1,0 +1,21 @@
+{
+  "name": "orchestra-ai",
+  "version": "1.0.0",
+  "description": "Model-agnostic AI orchestration framework with ask-vault local RAG",
+  "bin": {
+    "orchestra": "./bin/orchestra.js"
+  },
+  "files": [
+    "AGENTS.md",
+    "ORCHESTRATOR.md",
+    "ask-vault",
+    ".agents/scripts/qa_cache.py",
+    "protocols/",
+    "templates/",
+    "skills/",
+    "agents/",
+    "scripts/",
+    "bin/orchestra.js"
+  ],
+  "license": "MIT"
+}

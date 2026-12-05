@@ -55,6 +55,7 @@ Always conclude code modifications with:
   - Exit code (`0` for success)
   - Relevant summary output lines (passed tests count, duration)
 - **If checks cannot run**: State explicitly why (e.g. missing external service, environment dependency) and list the manual command for the user.
+- **Web / Frontend Verification**: For browser or UI changes, use Chrome DevTools MCP (`take_snapshot`, `take_screenshot`, console check) to provide empirical runtime evidence (clean console, rendered DOM structure, visual screenshot path).
 
 ## 4. Contract & Interface Rigor
 
@@ -74,3 +75,20 @@ Before committing any diff, execute this 4-point threat pass:
 
 Whenever introducing a new dependency, database change, authentication scheme, or structural subsystem:
 - An ADR must be drafted and approved using [templates/ADR_TEMPLATE.md](../templates/ADR_TEMPLATE.md) before writing implementation code.
+
+## 7. Repository Structure & Standard Practice Alignment
+
+Every addition or pull request must respect the baseline structure and conventions of the target repository:
+1. **Monorepo Directory Boundaries**: Files must be placed within their respective subproject (e.g., `Backend/`, `Frontend/`, `DB/`, `packages/`). Never pollute the project root with duplicated or misplaced domain modules.
+2. **Migration Framework Alignment**: Match the repository's active database migration tool. Do not introduce foreign migration systems (e.g., Alembic into a raw SQL / `golang-migrate` repository) without an approved architectural migration.
+3. **DDL & Schema Hygiene**:
+   - Zero redundant DDL statements (e.g. `ALTER TABLE` adding columns already declared in `CREATE TABLE`).
+   - Match canonical schema conventions (e.g. `gen_random_uuid()` vs `uuid_generate_v4()`).
+   - Symmetrical rollback in down migrations.
+4. **ORM Declarative Discipline**:
+   - Do not override declarative model `__init__` to run `kwargs.setdefault()`; let ORM column defaults manage state.
+   - Initial states for execution/run entities must default to non-terminal states (`pending`, `running`), never `completed`.
+5. **Defensive Typing & Fail-Fast Rigor**:
+   - Guard `Iterable[str]` against string iteration (`isinstance(val, (str, bytes))`).
+   - Prohibit loose duck-typing guesswork chains that silently fall back to `0.0` or default values.
+   - Ensure all newly introduced components are wired into active services or APIs (no dead/orphaned classes).

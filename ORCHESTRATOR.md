@@ -26,6 +26,9 @@
 | **Deep dependency & structure graph**| [skills/graphify.md](skills/graphify.md) | Normal | Knowledge graph built, god-nodes reported |
 | **System diagrams & C4 models** | [skills/archify.md](skills/archify.md) | Normal | Mermaid / SVG diagram validated & rendered |
 | **Performance, bundle, latency fix**| [skills/addy_osmani.md](skills/addy_osmani.md) | Normal–Complex | Metrics measured before AND after; no speculative cache |
+| **Browser automation, DOM/CSS debug, live verification** | [skills/chrome_devtools.md](skills/chrome_devtools.md) | Normal | Clean console, verified DOM snapshot / screenshot |
+| **Prose editing, remove AI tells, humanize text** | [skills/humanizer.md](skills/humanizer.md) | Normal | 26 AI patterns stripped, factual substance preserved |
+| **Modern web standards, HTML/CSS/DOM, Web APIs** | [skills/modern_web_guidance.md](skills/modern_web_guidance.md) | Normal | Baseline compliance verified, guidance citation reported |
 | **Minimal code, anti-bloat, YAGNI** | [skills/ponytail.md](skills/ponytail.md) | Ambient / Normal | Smallest working diff; `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` |
 | **Cross-module refactor, auth, data**| [protocols/SUBAGENT_DISPATCH.md](protocols/SUBAGENT_DISPATCH.md) | Complex | Scoped subagent plan confirmed, threat reviewed |
 | **Subsystem, framework, store change**| [protocols/ENGINEERING_STANDARDS.md](protocols/ENGINEERING_STANDARDS.md) | Architectural | ADR approved in `DECISIONS.md` before coding |
@@ -36,7 +39,7 @@
 
 When a task matches multiple domains (e.g. Fullstack Feature = Superpowers + Impeccable + Archify):
 1. **Pipeline Order**:
-   `Discovery (Understand Anything / Graphify / Agent-Reach) → Specification (Spec Kit) → Design / ADR → Minimal Logic TDD (Superpowers / Ponytail) → Design System (UI/UX Pro Max) → UI Polish (Impeccable) → Diagram (Archify) → Delivery`
+   `Discovery (Understand Anything / Graphify / Agent-Reach) → Specification (Spec Kit) → Design / ADR → Modern Web Standards (Modern Web Guidance) → Minimal Logic TDD (Superpowers / Ponytail) → Design System (UI/UX Pro Max) → UI Polish (Impeccable) → Prose Polish (Humanizer) → Browser Verification (Chrome DevTools) → Diagram (Archify) → Delivery`
 2. **Never Parallel-Load Skills**: Load exactly one task skill leaf at a time corresponding to active pipeline stage. Unload / return before advancing.
 3. **Ambient Engine Floors**:
    - [skills/caveman.md](skills/caveman.md) permanently active to minimize conversational token overhead.

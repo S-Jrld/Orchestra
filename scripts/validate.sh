@@ -27,6 +27,9 @@ REQUIRED_FILES=(
     "skills/ponytail.md"
     "skills/speckit.md"
     "skills/agent_reach.md"
+    "skills/chrome_devtools.md"
+    "skills/humanizer.md"
+    "skills/modern_web_guidance.md"
     "templates/ACTIVE_TASK.md"
     "templates/ADR_TEMPLATE.md"
     "templates/EXECUTION_BRIEF.md"
@@ -87,7 +90,7 @@ while IFS= read -r md_file; do
             ERRORS=$((ERRORS + 1))
         fi
     done
-done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*")
+done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*" -not -path "*/.agents/*")
 
 echo ""
 echo "=== 4. Token Footprint & Line Counts ==="

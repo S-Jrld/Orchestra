@@ -37,7 +37,7 @@
     },
     {
       "id": "multidimensional_eval",
-      "name": "Multi-pass code evaluation against 7 standards",
+      "name": "Multi-pass code evaluation against repository structure, architecture, and 7 standards",
       "agent_role": "reviewer",
       "dependencies": ["terminal_verification"],
       "verification_command": "true"
@@ -56,6 +56,8 @@
     "Lockfiles and minified assets filtered from review",
     "Terminal verification executed and exit codes triaged",
     "Code evaluated across 7 software engineering standards",
+    "Repository structure and monorepo hierarchy audited for root pollution and duplicates",
+    "Database migration framework and schema DDL audited for redundancy and canonical conventions",
     "Findings categorized using Conventional Comments syntax",
     "Review artifact persisted and workspace unconditionally restored to pre-flight branch"
   ]

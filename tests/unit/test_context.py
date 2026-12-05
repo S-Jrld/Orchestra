@@ -62,6 +62,28 @@ class TestContext(unittest.TestCase):
             hash_v2 = self.builder.hash_content("version 2 content")
             self.assertIsNone(cache.get(key, expected_content_hash=hash_v2))
 
+    def test_knowledge_slice_retrieval_and_budget_enforcement(self):
+        # Querying with a knowledge query should retrieve relevant docs slices
+        manifest = self.builder.build_context(
+            task="Optimize slow queries",
+            knowledge_query="token economy compression",
+            token_budget=5000,
+        )
+        # Verify L0 is always present
+        layers = [it.layer for it in manifest.items]
+        self.assertIn("L0", layers)
+
+        # Enforce budget overflow: tight budget should compress context
+        tight_manifest = self.builder.build_context(
+            task="Optimize slow queries",
+            selected_skills=[self.skills["superpowers"]],
+            task_artifacts={"huge_artifact.md": "x " * 3000},
+            token_budget=1500,
+        )
+        self.assertTrue(tight_manifest.budget_exceeded)
+        self.assertLessEqual(tight_manifest.total_tokens, 1500)
+
+
 
 if __name__ == "__main__":
     unittest.main()

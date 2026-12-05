@@ -14,6 +14,7 @@ from orchestra.pr.models import (
     ReviewFinding,
     VerificationOutcome,
 )
+from orchestra.pr.structure import RepositoryStructureInspector
 
 
 class MultiDimensionalEvaluator:
@@ -41,6 +42,7 @@ class MultiDimensionalEvaluator:
 
     def __init__(self, workspace_root: Optional[Path] = None):
         self.workspace_root = (workspace_root or Path.cwd()).resolve()
+        self.structure_inspector = RepositoryStructureInspector(self.workspace_root)
 
     def evaluate(
         self,
@@ -50,6 +52,9 @@ class MultiDimensionalEvaluator:
     ) -> List[ReviewFinding]:
         """Runs the 7-standard evaluation matrix across changed files and verification evidence."""
         findings: List[ReviewFinding] = []
+
+        # 0. Repository Structure, Hierarchy, and Baseline Standards
+        findings.extend(self.structure_inspector.inspect(metadata, changed_files))
 
         # 1. Verification Outcome Failures -> Blockers
         for outcome in verification_outcomes:

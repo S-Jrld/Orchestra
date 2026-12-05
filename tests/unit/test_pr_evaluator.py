@@ -140,6 +140,30 @@ class TestMultiDimensionalEvaluator(unittest.TestCase):
         self.assertTrue(len(blockers) >= 1)
         self.assertEqual(blockers[0].path, "tests/test_foo.py")
 
+    def test_evaluator_integrates_structure_inspection(self):
+        meta = PRMetadata(
+            number=7,
+            title='"feat: unclosed quote in title',
+            body="PR description mentioning migration 000044",
+            author="dev",
+            base_ref="main",
+            head_ref="feat",
+            commits=[{"messageHeadline": "feat: proper commit"}],
+        )
+        files = [
+            ChangedFile(
+                path="DB/migrations/xxxx_placeholder.sql",
+                status="added",
+                patch="ALTER TABLE foo ADD COLUMN bar INT;\n",
+            )
+        ]
+        findings = self.evaluator.evaluate(meta, files, [])
+        majors = [f for f in findings if f.category == FindingCategory.MAJOR]
+        nits = [f for f in findings if f.category == FindingCategory.NIT]
+
+        self.assertTrue(any("placeholder filename" in m.principle_rationale.lower() for m in majors))
+        self.assertTrue(any("unclosed quote in pr title" in n.principle_rationale.lower() for n in nits))
+
 
 if __name__ == "__main__":
     unittest.main()

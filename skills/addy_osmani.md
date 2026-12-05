@@ -25,3 +25,4 @@
 - Measure baseline metric (e.g., bundle size `npm run build`, API response time, or Lighthouse score).
 - Apply minimal targeted optimization.
 - Re-measure and report delta: `Before: X ms / kB -> After: Y ms / kB (-Z%)`.
+- Optional runtime profiling via Chrome DevTools MCP: trace Core Web Vitals (LCP/CLS) and memory snapshots (`take_heap_snapshot`).

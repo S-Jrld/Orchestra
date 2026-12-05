@@ -41,6 +41,18 @@ Orchestra transforms AI-assisted software development from unstructured, convers
 
 ---
 
+## 🔍 `ask-vault` Local RAG & Portable Distribution
+
+- **Local Knowledge & Episodic Q&A Recall (`./ask-vault`)**: Backed by SQLite FTS5 + WAL (`.agents/scripts/qa_cache.py`), auto-syncing incrementally by `mtime` across markdown notes, headings, and agent transcripts. Supports `./ask-vault "<query>" [--compact]`, `./ask-vault find "<topic>"`, `./ask-vault --sync [--force]`, and `./ask-vault --stats`.
+- **Environment Bootstrap**: Run `bash scripts/bootstrap.sh` to verify Python 3 + FTS5, set up `.venv` with `pytest`, and sync `ask-vault`.
+- **Portable Skill & Package Distribution**:
+  - **Skill Bundle**: [skills/orchestra/SKILL.md](skills/orchestra/SKILL.md)
+  - **`npx` / `npm`**: `npx orchestra-ai install antigravity` (via [package.json](package.json) & [bin/orchestra.js](bin/orchestra.js))
+  - **`curl | bash`**: `curl -fsSL https://raw.githubusercontent.com/S-Jrld/Orchestra/main/scripts/remote-install.sh | bash -s -- antigravity`
+- **AI Engineering Assessment**: See [docs/ai-engineering-assessment.md](docs/ai-engineering-assessment.md) for the L1–L7 evaluation.
+
+---
+
 ## 🎯 Single-Agent Architecture
 
 Most AI agent configurations overwhelm developers with sprawling menus of separate subagents (`advisor`, `researcher`, `reviewer`, `tester`, `worker`). Developers waste context and cognitive effort manually switching between agents and repeating prompts.

@@ -85,3 +85,6 @@ Turn conclusion: Note what was skipped and any operational ceilings or risks.
 ## Stop Rule
 
 Stop loading when files, behavior change, and verification checks are statable. Stop coding when the minimal diff meets tier gates. Stop and ask whenever project facts are undefined or risk exceeds the active tier.
+
+## Knowledge & Vault Navigation (`ask-vault`)
+For project decisions, architecture rationale, prior discussions, debugging history, MOC lookup, or note navigation: run `./ask-vault "<question>"` or `./ask-vault find "<topic>"` FIRST before reading files or declaring lack of context.
