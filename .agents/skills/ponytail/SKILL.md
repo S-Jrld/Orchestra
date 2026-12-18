@@ -8,7 +8,7 @@ description: >-
 
 # /ponytail (Lazy Senior Dev & Minimalist Execution Engine)
 
-> The best code is the code never written. Solve the whole problem with the least new code.
+> The best code is the code never written. Solve the whole problem with the least new code (`v5.4.0`).
 
 ## Core Philosophy
 
@@ -82,6 +82,7 @@ git grep -nE '(#|//|/\*) ?(shortcut|ponytail):'
 - **/ponytail-review**: Audit a diff or PR: correctness, safety, load resilience, tests, and minimalism.
 - **/ponytail-audit**: Audit a repository or package for dead code, bloat, missing tests, and what to delete or merge.
 - **/ponytail-debt**: Scan and format all marked shortcuts into a prioritized debt ledger.
+- **/ponytail-task-to-pr**: Build a task in its own branch, open a PR, and run fresh `ponytail-review` rounds until clean.
 
 ---
 

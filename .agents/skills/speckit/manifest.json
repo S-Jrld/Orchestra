@@ -2,12 +2,12 @@
   "schema_version": "1.0.0",
   "id": "speckit",
   "name": "GitHub Spec Kit",
-  "version": "1.0.0",
+  "version": "1.5.1",
   "kind": "task-leaf",
   "summary": "Spec-Driven Development (SDD) toolkit enforcing specification, clarification, technical planning, checklists, task decomposition, and consistency analysis before code execution.",
   "source": {
     "repo": "https://github.com/github/spec-kit.git",
-    "revision": "main",
+    "revision": "v1.5.1",
     "license": "MIT",
     "upstream_author": "GitHub"
   },

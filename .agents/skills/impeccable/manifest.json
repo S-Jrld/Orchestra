@@ -2,41 +2,51 @@
   "schema_version": "1.0.0",
   "id": "impeccable",
   "name": "Impeccable UI Craft",
-  "version": "1.0.0",
+  "version": "4.13.19",
   "kind": "task-leaf",
-  "summary": "Frontend craft and styling engine enforcing accessibility, 4 UI states, and responsive layout polish.",
+  "summary": "Frontend craft and styling engine enforcing clear design POV, user attention modes, visual hierarchy, accessibility (WCAG AA), squint/notan focus tests, and responsive state completeness.",
   "source": {
     "repo": "https://github.com/pbakaus/impeccable.git",
-    "revision": "0665bd8",
+    "revision": "skill-v4.13.19",
     "license": "MIT",
     "upstream_author": "Paul Bakaus"
   },
   "triggers": {
     "intents": [
-      "ui component",
-      "layout",
-      "styling",
-      "css polish",
       "frontend craft",
-      "accessibility"
+      "ui design",
+      "component styling",
+      "accessibility",
+      "responsive layout",
+      "visual hierarchy",
+      "design critique"
     ],
     "keywords": [
       "ui",
+      "ux",
       "css",
+      "tailwind",
       "component",
-      "style",
-      "accessibility",
+      "layout",
+      "a11y",
+      "wcag",
       "responsive",
-      "layout"
+      "polish"
     ],
     "command_triggers": [
-      "/impeccable"
+      "/impeccable",
+      "/craft",
+      "/shape",
+      "/critique",
+      "/audit"
     ]
   },
   "capabilities": [
-    "ui_styling",
-    "accessibility_audit",
-    "responsive_layout"
+    "ui_craft",
+    "layout_architecture",
+    "a11y_compliance",
+    "responsive_polish",
+    "design_critique"
   ],
   "dependencies": [],
   "conflicts": [],

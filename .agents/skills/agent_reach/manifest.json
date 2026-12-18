@@ -2,12 +2,12 @@
   "schema_version": "1.0.0",
   "id": "agent_reach",
   "name": "Agent-Reach Intelligence Layer",
-  "version": "1.0.0",
+  "version": "1.6.2",
   "kind": "task-leaf",
-  "summary": "External internet, social media, and multimedia reach layer giving agents access to Twitter, Reddit, YouTube, GitHub, Bilibili, and web search without paid API keys.",
+  "summary": "Read-only external internet, social media, and multimedia reach layer giving agents access to Twitter, Reddit, YouTube, GitHub, Bilibili, and web search without paid API keys.",
   "source": {
     "repo": "https://github.com/Panniantong/Agent-Reach.git",
-    "revision": "main",
+    "revision": "v1.6.2",
     "license": "MIT",
     "upstream_author": "Panniantong"
   },

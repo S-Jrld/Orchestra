@@ -2,12 +2,12 @@
   "schema_version": "1.0.0",
   "id": "ponytail",
   "name": "Ponytail Lazy Senior Dev Engine",
-  "version": "5.3.2",
+  "version": "5.4.0",
   "kind": "task-leaf",
-  "summary": "Enforces the smallest complete change, YAGNI decision ladder, existing pattern reuse, and debt tracking.",
+  "summary": "Enforces the smallest complete change, YAGNI decision ladder, existing pattern reuse, debt tracking, and task-to-PR review loops.",
   "source": {
     "repo": "https://github.com/DietrichGebert/ponytail.git",
-    "revision": "v5.3.2",
+    "revision": "v5.4.0",
     "license": "MIT",
     "upstream_author": "Dietrich Gebert"
   },
@@ -20,7 +20,8 @@
       "code review",
       "debt ledger",
       "repo audit",
-      "lazy dev"
+      "lazy dev",
+      "task to pr"
     ],
     "keywords": [
       "ponytail",
@@ -36,7 +37,8 @@
       "/ponytail",
       "/ponytail-review",
       "/ponytail-audit",
-      "/ponytail-debt"
+      "/ponytail-debt",
+      "/ponytail-task-to-pr"
     ]
   },
   "capabilities": [
@@ -44,7 +46,8 @@
     "yagni_enforcement",
     "code_review",
     "bloat_audit",
-    "debt_tracking"
+    "debt_tracking",
+    "task_to_pr"
   ],
   "dependencies": [],
   "conflicts": [],

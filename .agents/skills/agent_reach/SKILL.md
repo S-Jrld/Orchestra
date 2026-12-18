@@ -1,52 +1,47 @@
 ---
 name: agent_reach
 description: >-
-  Use for external internet intelligence, social media scraping, community thread analysis,
+  Use for read-only external internet intelligence, social media scraping, community thread analysis,
   video transcript extraction, and web search across 13+ platforms without paid APIs.
 ---
 
 # /agent-reach (External Intelligence & Reach Layer)
 
-> Unified internet, social media, and multimedia reach layer giving agents access to Twitter/X, Reddit, YouTube, GitHub, Bilibili, and web search without paid API keys.
+> Read-only internet, social media, and multimedia reach layer (`v1.6.2`) for Twitter/X, Reddit, YouTube, GitHub, Bilibili, and web search.
 
 ## Overview
-- **Trigger**: External fact checking, community sentiment, bug investigation via GitHub/Reddit/Twitter, video transcript extraction, or real-time web search.
+- **Trigger**: External fact checking, community sentiment, bug investigation via GitHub/Reddit/Twitter, video transcript extraction, or real-time web search when built-in search/fetch cannot retrieve full body/comments/subtitles.
 - **Pipeline Stage**: `Discovery / Research`
 - **Primary Agent**: `@researcher`
-- **Binary / CLI**: `agent-reach`
+- **Binary / CLI**: `agent-reach` (strictly **read-only**; never post, comment, like, DM, or ask for/read browser passwords)
 
-## Supported Channels
-1. **Default (Zero Setup / Public)**:
-   - **Web Reader**: URL reading and markdown extraction via Jina Reader.
-   - **YouTube**: Subtitle/transcript fetching and metadata parsing via `yt-dlp`.
-   - **GitHub**: Repository, PR, and issue search via `gh` CLI.
-   - **RSS Feeds**: Technical blogs and publication feeds.
-   - **V2EX & Exa**: Technical forums and semantic web search.
-2. **Authenticated / Cookies (Optional)**:
-   - **Social**: Twitter/X, Reddit, LinkedIn.
-   - **Video/Media**: Bilibili, Douyin, XiaoHongShu, Xiaoyuzhou (podcasts).
+## Routing & Channel Selection
+1. **Check MCP First**: If `agent-reach` MCP tools (`search`, `read`, `creator_inspect`, `people_resolve`, `trend_scan`) are mounted and cover the target platform, call them directly.
+2. **Try Built-In Tools for Public Content**: Prefer built-in web search/reader first; escalate to `agent-reach` only when built-in tools miss body text, comments, or transcripts.
+3. **Supported Channels**:
+   - **Public / Zero-Setup**: Web Reader (Jina / `--backend public-web`), YouTube (`yt-dlp` subtitles/transcripts), GitHub (`gh`), RSS, V2EX, Exa.
+   - **Authenticated / Isolated Reach Storage**: Twitter/X, Reddit, LinkedIn, Bilibili (uses Agent-Reach's isolated login store only; short links restricted to real Bilibili URLs), Douyin, XiaoHongShu, Xiaoyuzhou.
 
 ## Operational Workflow
 
 ```
-1. Pre-Flight Check (agent-reach doctor --json)
-   Verify which channel backends are active and ready.
+1. Pre-Flight Check (agent-reach doctor / agent-reach channels)
+   Verify active backends and channel readiness.
        │
        ▼
 2. Scoped Query Dispatch
-   Execute targeted channel queries; retrieve structured JSON outputs.
+   Run read-only channel query; handle NEED_SETUP / NEED_LOGIN cleanly without credential harvesting.
        │
        ▼
 3. Token-Dense Extraction (Caveman Filtering)
-   Strip decorative fluff, HTML boilerplate, and irrelevant comments.
-   Retain verbatim URLs, code snippets, timestamps, and quotes.
+   Strip boilerplate; keep verbatim URLs, code snippets, timestamps, and quotes.
        │
        ▼
 4. Source Attribution
-   Deliver findings to @orchestrator with explicit channel and author attribution.
+   Deliver findings with explicit channel, URL, and author attribution.
 ```
 
 ## CLI Reference
-- `agent-reach doctor`: Inspect active backends, channel status, and environment health.
-- `agent-reach setup`: Configure default channels and dependencies.
-- `agent-reach configure`: Manage local browser cookies or credentials in `~/.agent-reach/`.
+- `agent-reach doctor`: Inspect active backends, channel status, and browser environment health.
+- `agent-reach channels`: List configured channels, actions, and parameters.
+- `agent-reach setup` / `agent-reach configure`: Configure default channels or user-supplied keys; `agent-reach login <channel>` lets the user authenticate themselves.

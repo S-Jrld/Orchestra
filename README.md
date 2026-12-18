@@ -1,544 +1,224 @@
-# 🎻 Orchestra
+# Orchestra
 
-> **Model-Agnostic AI Orchestration Framework for High-Discipline Software Engineering and Maximum Token Density.**
+> **Model-agnostic AI orchestration framework for high-discipline software engineering, deterministic workflows, and maximum token density.**
 
-[![Validation](https://img.shields.io/badge/Validation-100%25%20Passing-brightgreen.svg)](#-validation--automated-testing)
-[![Tests: 58 Passing](https://img.shields.io/badge/Tests-58%20Passing-success.svg)](#-validation--automated-testing)
-[![Token Savings: 76.4%](https://img.shields.io/badge/Token%20Reduction--76.4%25-blueviolet.svg)](#-token-economy--context-density)
-[![Architecture: Single--Agent](https://img.shields.io/badge/Architecture-Single--Primary--Agent-orange.svg)](#-single-agent-architecture)
-[![Adapters: 5 Supported](https://img.shields.io/badge/Adapters-Antigravity%20%7C%20OpenCode%20%7C%20Cursor%20%7C%20Claude%20%7C%20Mock-blue.svg)](#-client-adapter-ecosystem)
-[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-0%20External%20(Pure%20Python)-brightgreen.svg)](#-repository-structure)
+[![Tests: 134 Passing](https://img.shields.io/badge/Tests-134%20Passing-brightgreen.svg)](#validation--automated-testing)
+[![Token Savings: 87.7%](https://img.shields.io/badge/Token%20Savings-87.7%25-blueviolet.svg)](#token-economy--context-tiering)
+[![Architecture: Single Primary Agent](https://img.shields.io/badge/Architecture-Single%20Primary%20Agent-orange.svg)](#single-primary-agent-architecture)
+[![Adapters: 5 Supported](https://img.shields.io/badge/Adapters-Antigravity%20%7C%20OpenCode%20%7C%20Cursor%20%7C%20Claude%20%7C%20Mock-blue.svg)](#client-adapters)
+[![Dependencies: Zero External Python](https://img.shields.io/badge/Python-Zero%20External%20Deps-brightgreen.svg)](#repository-structure)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Orchestra transforms AI-assisted software development from unstructured, conversational prompt chains into a **versioned, verifiable, secure, and token-efficient engineering system**. It eliminates multi-agent menu chaos by presenting **one single primary agent (`@orchestra`)** that coordinates internal specialist workers, enforces rigorous engineering standards (Red-Green TDD, verification proofs, server-side security, ADRs), progressively loads context, and tracks historical metrics via a local SQLite analytics engine.
+Orchestra turns unstructured, multi-agent AI prompt chains into a **portable, verifiable, low-token engineering system**. Instead of juggling dozens of competing agent profiles or flooding every turn with 25,000+ tokens of monolithic rules, you interact with **one primary coordinator (`@orchestra`)** backed by progressive `L0 -> L1 -> L2` context loading, strict verification gates, and a zero-dependency Python runtime (`orchestra/`).
 
 ---
 
-## 📑 Table of Contents
-- [🎯 Single-Agent Architecture](#-single-agent-architecture)
-- [🏛️ 4-Layer Decoupled Framework](#️-4-layer-decoupled-framework)
-- [🔄 Deterministic Execution Lifecycle](#-deterministic-execution-lifecycle)
-- [🚀 Quickstart (60 Seconds)](#-quickstart-60-seconds)
-- [🔌 Client Adapter Ecosystem](#-client-adapter-ecosystem)
-  - [Google Antigravity CLI / IDE](#1-google-antigravity-cli--ide)
-  - [OpenCode](#2-opencode)
-  - [Cursor IDE & VS Code](#3-cursor-ide--vs-code)
-  - [Anthropic Claude Code CLI](#4-anthropic-claude-code-cli)
-  - [Standalone Project Repository](#5-standalone-project-repository)
-- [🛠️ Orchestra CLI (`orch`) Reference](#️-orchestra-cli-orch-reference)
-- [📊 SQLite Analytics & Observability](#-sqlite-analytics--observability)
-- [⚡ Token Economy & Context Density](#-token-economy--context-density)
-  - [Progressive Context Layers (L0–L3)](#the-context-tiering-model)
-  - [Ambient Caveman Voice Commands](#ambient-session-voice-caveman-engine)
-  - [Empirical Benchmark Results](#empirical-benchmark-results)
-- [🛡️ Engineering Discipline & Security](#️-engineering-discipline--security)
-  - [Execution Tiers & Stop Conditions](#execution-tiers)
-  - [Runtime Security Boundaries](#runtime-security-guardrails)
-- [📦 Portable Skill Suite](#-portable-skill-suite)
-- [📚 Complete Documentation Sitemap](#-complete-documentation-sitemap)
-- [🧪 Validation & Automated Testing](#-validation--automated-testing)
-- [📄 License & Attribution](#-license--attribution)
+## Table of Contents
+- [What Makes Orchestra Unique](#what-makes-orchestra-unique)
+- [Single-Primary-Agent Architecture](#single-primary-agent-architecture)
+- [Token Economy & Context Tiering](#token-economy--context-tiering)
+- [Quickstart Guide (60 Seconds)](#quickstart-guide-60-seconds)
+- [CLI & Workflow Guide (`orch`)](#cli--workflow-guide-orch)
+- [Client Adapters](#client-adapters)
+- [Bundled Skills Catalog](#bundled-skills-catalog)
+- [Repository Structure & Documentation](#repository-structure--documentation)
+- [Validation & Automated Testing](#validation--automated-testing)
+- [License](#license)
 
 ---
 
-## 🔍 `ask-vault` Local RAG & Portable Distribution
+## What Makes Orchestra Unique
 
-- **Local Knowledge & Episodic Q&A Recall (`./ask-vault`)**: Backed by SQLite FTS5 + WAL (`.agents/scripts/qa_cache.py`), auto-syncing incrementally by `mtime` across markdown notes, headings, and agent transcripts. Supports `./ask-vault "<query>" [--compact]`, `./ask-vault find "<topic>"`, `./ask-vault --sync [--force]`, and `./ask-vault --stats`.
-- **Environment Bootstrap**: Run `bash scripts/bootstrap.sh` to verify Python 3 + FTS5, set up `.venv` with `pytest`, and sync `ask-vault`.
-- **Portable Skill & Package Distribution**:
-  - **Skill Bundle**: [skills/orchestra/SKILL.md](skills/orchestra/SKILL.md)
-  - **`npx` / `npm`**: `npx orchestra-ai install antigravity` (via [package.json](package.json) & [bin/orchestra.js](bin/orchestra.js))
-  - **`curl | bash`**: `curl -fsSL https://raw.githubusercontent.com/S-Jrld/Orchestra/main/scripts/remote-install.sh | bash -s -- antigravity`
-- **AI Engineering Assessment**: See [docs/ai-engineering-assessment.md](docs/ai-engineering-assessment.md) for the L1–L7 evaluation.
+| Capability | Typical Agent Setup | Orchestra |
+|---|---|---|
+| **Agent Surface** | Multiple exposed personas causing menu sprawl | **One primary agent (`@orchestra`)** coordinating hidden internal specialists |
+| **Context Loading** | Entire rulebooks and skill packs preloaded | **Strict 3-layer retrieval (`L0 -> L1 -> L2`)**: single active leaf per stage (`87.7%` avg savings) |
+| **Voice & Code Engines** | Verbose prose and speculative abstractions | **Twin ambient engines**: [`caveman`](skills/caveman/SKILL.md) (terse output) + [`ponytail`](skills/ponytail/SKILL.md) (smallest diff) |
+| **Step Enforcement** | Agent skips steps or drifts mid-chat | **Checklist Lock** copies active steps before Step 1; `"new task"` resets stale L2 state |
+| **Subagent Reliability** | Resumes stale context; generic retry loops | **Pilot-first (`N >= 3`)**, **fresh subagent by default**, **failure-mode retry matrix** |
+| **Verification Discipline** | Trusts `"it compiles"` or cached outputs | **Edit/rebase invalidates prior proof**; ranked evidence tiers (`runtime/UI > unit > type-check`) |
+| **Long / Complex Runs** | Relies on chat memory or wall-clock timers | **Falsifiable exit predicates** (`done means ...`) + append-only `decisions.tsv` audit trail |
+| **Runtime & Analytics** | Prompt-only markdown with no enforcement | **Pure-Python runtime (`orchestra/`)**: path sandboxing, secret redaction, SQLite analytics |
 
 ---
 
-## 🎯 Single-Agent Architecture
+## Single-Primary-Agent Architecture
 
-Most AI agent configurations overwhelm developers with sprawling menus of separate subagents (`advisor`, `researcher`, `reviewer`, `tester`, `worker`). Developers waste context and cognitive effort manually switching between agents and repeating prompts.
-
-Orchestra solves this with a **Unified Single-Primary-Agent Paradigm**:
-- **You interact with only ONE primary agent (`@orchestra`, `mode: primary`)**.
-- All specialist workers (`researcher`, `advisor`, `tester`, `reviewer`) are configured as internal subagents (**`mode: subagent`**)—hidden from the menu picker and coordinated autonomously behind the scenes with bounded task contracts.
+Orchestra hides internal specialist roles (`mode: subagent`) behind a single user-facing orchestrator ([`agents/orchestra.md`](agents/orchestra.md), `mode: primary`). Subagents operate on bounded `< 800`-token [`EXECUTION_BRIEF.md`](templates/EXECUTION_BRIEF.md) contracts and cannot spawn child subagents, preventing recursive delegation loops.
 
 ```mermaid
 flowchart TD
-    User["Developer / Agent Host"] -->|"Single Prompt / Task"| Orch["@orchestra (Single Primary Agent)<br/>L0 Constitution + L1 Router + Caveman & Ponytail Ambient Engines"]
+    User["User / Host IDE"] -->|"Goal or Prompt"| Orch["@orchestra (Primary Coordinator)<br/>L0 AGENTS.md + L1 ORCHESTRATOR.md"]
 
-    subgraph SpecialistWorkers ["Internal Specialist Subagents (Hidden from Menu)"]
-        direction TB
-        Res["@researcher<br/>Codebase Discovery (Read-Only)"]
-        Adv["@advisor<br/>Architecture & Contracts (Text-Only)"]
-        Test["@tester<br/>TDD Test Runner (Tests Only)"]
-        Rev["@reviewer<br/>Security & Quality Audit (Read-Only)"]
-    end
+    Orch -->|"0. Ambiguous? /sharpen or /reframe"| PT["prompt-translator"]
+    Orch -->|"1. Read-Only Discovery"| Res["@researcher"]
+    Orch -->|"2. Contract & ADR"| Adv["@advisor"]
+    Orch -->|"3. Red-Green TDD"| Test["@tester"]
+    Orch -->|"4. Minimal Implementation"| Work["Worker / Target Diff"]
+    Orch -->|"5. Security & Scope Veto"| Rev["@reviewer"]
 
-    Orch -->|"1. Explore Context"| Res
-    Orch -->|"2. Design Contract"| Adv
-    Orch -->|"3. Write Failing Test"| Test
-    Orch -->|"4. Audit Diff & Scopes"| Rev
-
-    Res -.->|"Findings & Call Trees"| Orch
-    Adv -.->|"Interface Schema & ADR"| Orch
-    Test -.->|"Red/Green Test Proof"| Orch
-    Rev -.->|"Security Audit Verdict"| Orch
-
-    Orch -->|"Minimal Verified Diff + Proof"| User
+    Res -.->|"Exact Symbols & Paths"| Orch
+    Adv -.->|"Typed Schema / ADR"| Orch
+    Test -.->|"Failing -> Passing Proof"| Orch
+    Rev -.->|"PASS / FAIL Findings"| Orch
+    Orch -->|"Verified Diff + Command Output"| User
 ```
+
+### Hardened Orchestration & Verification Rules
+- **Checklist Lock & Mode Reset ([`ORCHESTRATOR.md`](ORCHESTRATOR.md)):** Multi-step tasks copy active workflow steps verbatim into the live step tracker or [`ACTIVE_TASK.md`](templates/ACTIVE_TASK.md) before Step 1; `"new task"` unloads stale L2 context and re-routes.
+- **Pilot-First & Fresh Subagents ([`SUBAGENT_DISPATCH.md`](protocols/SUBAGENT_DISPATCH.md)):** Parallel fan-outs (`N >= 3`) run `1` pilot unit end-to-end first. Fix rounds and retries spawn fresh subagents with verbatim standing constraints and mode-matched retries (`context/OOM` -> shrink scope; `network` -> retry; `tool/model` -> switch; `unknown` -> 1 retry then escalate).
+- **Proof & Structural Learning ([`ENGINEERING_STANDARDS.md`](protocols/ENGINEERING_STANDARDS.md)):** Any edit or rebase voids prior test claims. Repeated corrections trigger `Encode Lessons in Structure` (lint, schema check, or test instead of adding prose).
+- **Falsifiable Exit Predicates & Trails ([`AGENTS.md`](AGENTS.md), [`TOKEN_ECONOMY.md`](protocols/TOKEN_ECONOMY.md)):** Autonomous runs require a checkable pass/fail predicate (`done means ...`, never wall-clock duration) and log `Complex`/overnight milestones into an append-only `decisions.tsv` trail audited by a cross-model pass.
 
 ---
 
-## 🏛️ 4-Layer Decoupled Framework
+## Token Economy & Context Tiering
 
-Orchestra is constructed on a **4-layer decoupled architecture**, ensuring vendor-neutrality, model-agnostic execution, and zero unnecessary context overhead:
+| Layer | File | Lifecycle | Purpose |
+|---|---|---|---|
+| **L0 Kernel** | [`AGENTS.md`](AGENTS.md) | Permanent (`84` lines) | Precedence, engineering contract, execution tiers, Caveman + Ponytail engines |
+| **L1 Router** | [`ORCHESTRATOR.md`](ORCHESTRATOR.md) | Transient (`53` lines) | Intent-to-leaf routing table, checklist lock, single-leaf constraint |
+| **L2 Leaf** | [`skills/<id>/SKILL.md`](skills/) | One at a time | Domain-specific guidance or protocol (`protocols/`) loaded strictly on match |
+| **L3 Artifacts** | [`templates/`](templates/) | Task-scoped | [`ACTIVE_TASK.md`](templates/ACTIVE_TASK.md), [`EXECUTION_BRIEF.md`](templates/EXECUTION_BRIEF.md), [`ADR_TEMPLATE.md`](templates/ADR_TEMPLATE.md), `decisions.tsv` |
 
-```mermaid
-flowchart TD
-    User["Developer / Host"] --> Orch["@orchestra (Single Primary Agent)"]
-    Orch --> CLI["Orchestra CLI (`orch`)"]
+Measured with `./bin/orch benchmark` across all `7` repository benchmark scenarios:
 
-    subgraph LayerB ["Layer B: Orchestra Runtime Engine (`orchestra/`)"]
-        Registry["Skill Registry & Discovery"]
-        Router["Deterministic Scoring & Tie-Breaker"]
-        Context["Progressive Context Builder (L0-L3)"]
-        Engine["Declarative DAG Engine & Scheduler"]
-        Budget["Multi-Metric Budget Manager"]
-        Security["Least-Privilege Sandbox & Redactor"]
-        State["Atomic State & SQLite Analytics"]
-    end
-
-    subgraph LayerA ["Layer A: Canonical Specification"]
-        Schemas["Draft 2020-12 JSON Schemas (`schemas/`)"]
-        Specs["Contract Specifications (`spec/`)"]
-    end
-
-    subgraph LayerC ["Layer C: Client Adapters (`orchestra/adapters/`)"]
-        Antigravity["Antigravity CLI Adapter"]
-        OpenCode["OpenCode Adapter"]
-        Cursor["Cursor / VS Code Adapter"]
-        Claude["Claude Code Adapter"]
-        Mock["Mock Test Adapter"]
-    end
-
-    subgraph LayerD ["Layer D: Portable Skill Suite (`skills/`)"]
-        Skills["Portable Skills (`skills/<id>/SKILL.md` + `manifest.json`)"]
-    end
-
-    CLI --> Registry & Engine & Budget
-    Registry --> Schemas & Skills
-    Engine --> LayerC
-    Engine --> Security & State & Budget
-    Context --> Skills
-```
-
-1. **Layer A — Canonical Specification ([`spec/`](spec/) & [`schemas/`](schemas/))**: Machine-readable Draft 2020-12 schemas for skill manifests, agent profiles, workflows, task contracts, execution policies, structured results, verification reports, and run records.
-2. **Layer B — Orchestra Runtime Engine ([`orchestra/`](orchestra/))**: Zero-dependency Python 3 standard library runtime providing topological DAG scheduling (`graphlib.TopologicalSorter`), shared-file conflict detection, hard budget quotas, and path sandboxing.
-3. **Layer C — Client Adapters ([`orchestra/adapters/`](orchestra/adapters/))**: Standardized translation layer bridging Orchestra definitions to Google Antigravity, OpenCode, Cursor, and Claude Code.
-4. **Layer D — Portable Skills Suite ([`skills/`](skills/))**: Standard portable skill packages containing instructions, canonical metadata, and provenance.
+| Scenario | Tier | Baseline | Orchestra Tiered | Savings | Status |
+|---|---|---:|---:|---:|:---:|
+| Documentation Typo Fix | `Tiny` | 26,903 | 3,169 | **-88.2%** | PASS |
+| Normal Feature TDD | `Complex` | 26,903 | 3,169 | **-88.2%** | PASS |
+| Frontend Responsive UI | `Normal` | 26,903 | 3,328 | **-87.6%** | PASS |
+| Codebase Exploration | `Architectural` | 26,903 | 3,206 | **-88.1%** | PASS |
+| Database Query Profiling | `Normal` | 26,903 | 3,315 | **-87.7%** | PASS |
+| Minimalist Code & YAGNI | `Normal` | 26,903 | 3,618 | **-86.6%** | PASS |
+| Cross-Module Auth Refactor | `Complex` | 26,903 | 3,321 | **-87.7%** | PASS |
+| **Average Across Scenarios** | — | **26,903** | **3,303** | **-87.7%** | **PASS** |
 
 ---
 
-## 🔄 Deterministic Execution Lifecycle
+## Quickstart Guide (60 Seconds)
 
-Every task dispatched through Orchestra follows a verified **10-stage deterministic lifecycle**:
-
-```mermaid
-flowchart TD
-    Req["1. User Request"] --> Intake["2. Intake & Normalization"]
-    Intake --> Class["3. Classification (Tier & Domain)"]
-    Class --> Plan["4. Planning & DAG Generation"]
-    Plan --> SkillRes["5. Skill Resolution & Conflict Check"]
-    SkillRes --> ContextAss["6. Context Assembly (L0/L1/L2)"]
-    ContextAss --> Policy["7. Policy & Budget Verification"]
-    Policy --> Exec["8. Adapter Step Execution"]
-    Exec --> Verify["9. Verification Gate (TDD & Evidence)"]
-    Verify --> Result["10. Structured Result Delivery"]
-
-    Verify -- "Check Failed" --> Exec
-    Policy -- "Over Budget / Denied" --> Halt["Halt & Request Authorization"]
-```
-
----
-
-## 🚀 Quickstart (60 Seconds)
-
-### 1. Clone & Verify
+### 1. Clone & Validate
 ```bash
 git clone https://github.com/S-Jrld/Orchestra.git
 cd Orchestra
 bash scripts/validate.sh
 ```
 
-### 2. Check System Health
-Run `orch doctor` to verify schemas, skills, and client adapter environments:
+### 2. Run Health Check & Manifest Validation
 ```bash
+chmod +x bin/orch
 ./bin/orch doctor
+./bin/orch skills validate
 ```
 
-```text
-=== Orchestra Health Check ===
-✓ Schemas directory: OK
-✓ Skills directory:  OK
-✓ OpenCode environment: READY
-✓ Antigravity environment: READY
-```
-
----
-
-## 🔌 Client Adapter Ecosystem
-
-Orchestra natively connects to 5 execution environments without altering your project's canonical workflows:
-
-### 1. Google Antigravity CLI / IDE
-Deploys rules and portable workspace skills into Antigravity convention directories:
+### 3. Install Into Your Client or Project
 ```bash
+# Preview deployment without modifying host configs
+./bin/orch install antigravity --dry-run
+
+# Install into a supported environment (antigravity | opencode | cursor | claude | project)
 ./bin/orch install antigravity
+./bin/orch install project /path/to/your-repo
 ```
-- **Workspace Skills**: Staged into `.agents/skills/<skill-name>/SKILL.md`.
-- **Global Constitution**: Copied to `~/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md`.
-- **Plugin Packaging**: Generates Antigravity plugin manifest via `AntigravityAdapter.package_plugin()`.
-- **Documentation**: [Google Antigravity CLI Guide](docs/antigravity-cli.md).
-
-### 2. OpenCode
-Configures `@orchestra` as your single primary agent while keeping specialist subagents internal:
-```bash
-./bin/orch install opencode
-```
-- **Config Directory**: `~/.config/opencode/`.
-- **Primary Agent**: `agents/orchestra.md` installed as `mode: primary`.
-- **Specialist Subagents**: All specialists configured as `mode: subagent` (hidden from picker).
-- **Documentation**: [OpenCode Integration Guide](docs/opencode.md).
-
-### 3. Cursor IDE & VS Code
-Generates workspace rules for Cursor Composer and VS Code AI:
-```bash
-./bin/orch install cursor
-```
-- **Rules File**: Writes `.cursor/rules/orchestra.mdc` with `alwaysApply: true`.
-- **Context Synchronization**: Automatically embeds the L0 constitution and L1 router into Cursor's system prompts.
-- **Documentation**: [Cursor & VS Code Integration Guide](docs/cursor.md).
-
-### 4. Anthropic Claude Code CLI
-Integrates with Claude Code CLI terminal sessions:
-```bash
-./bin/orch install claude
-```
-- **Memory File**: Generates root `CLAUDE.md` incorporating Orchestra engineering protocols, TDD loops, and token limits.
-- **Skill Staging**: Deploys skills into `.claude/skills/`.
-- **Documentation**: [Claude Code Integration Guide](docs/claude.md).
-
-### 5. Standalone Project Repository
-Deploys the full constitutional suite into any project workspace:
-```bash
-./bin/orch install project /path/to/my-project
-```
-
-### Adapter Feature Matrix
-
-| Feature | Antigravity CLI | OpenCode | Cursor IDE | Claude Code | Mock Engine |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **Single-Agent Model** | ✅ Native | ✅ Native | ✅ Rules | ✅ Memory | ✅ Native |
-| **Subagent Coordination** | ✅ Native | ✅ Native | ✅ Composer | ⚠️ Single CLI | ✅ In-Memory |
-| **Structured Output Schema** | ✅ `--json-schema` | ⚠️ Emulated | ⚠️ Emulated | ⚠️ Emulated | ✅ Native |
-| **Permission Sandboxing** | ✅ `--sandbox` | ✅ Config | ⚠️ Terminal | ✅ Native Gates | ✅ Allowlist |
-| **Usage & Cost Tracking** | ✅ Native | ⚠️ Estimated | ⚠️ Estimated | ✅ Native | ✅ Deterministic |
 
 ---
 
-## 🛠️ Orchestra CLI (`orch`) Reference
+## CLI & Workflow Guide (`orch`)
 
-Orchestra includes an executable CLI (`bin/orch`) with full JSON support (`--json`) for automated pipelines, CI/CD, and local administration.
+The executable CLI (`bin/orch`, optional `--json` flag) handles skill discovery, deterministic routing, declarative DAG workflows, run recovery, and SQLite analytics (`.orchestra/analytics.db`):
 
-```bash
-usage: orch [-h] [--json] <command> [args]
-```
-
-### Core Commands
-
-| Command | Description | Example |
+| Area | Commands | Purpose |
 |---|---|---|
-| `version` | Display version and runtime info | `orch version --json` |
-| `doctor` | Verify prerequisites and adapter health | `orch doctor` |
-| `validate` | Run full repository integrity validation | `orch validate` |
-| `benchmark` | Run empirical token-efficiency benchmark | `orch benchmark` |
-
-### Skills Management (`orch skills`)
-
-```bash
-# List all discovered skills in workspace and bundle
-orch skills list
-
-# Inspect detailed metadata for a specific skill
-orch skills inspect superpowers
-
-# Search skills by keyword or intent
-orch skills search "responsive frontend"
-
-# Validate all skill manifests against Draft 2020-12 schema
-orch skills validate
-```
-
-### Deterministic Routing (`orch route`)
-
-```bash
-# Deterministically route a task with an explainability trace
-orch route --task "Add JWT token refresh endpoint in auth/router.py" --explain
-
-# Route with custom token budget
-orch route --task "Fix typo in docstring" --budget 1500 --json
-```
-
-### Declarative Workflows (`orch workflow`)
-
-```bash
-# List available workflows
-orch workflow list
-
-# Validate a workflow definition file against JSON schema
-orch workflow validate workflows/feature-tdd.json
-
-# Execute workflow via target adapter (mock, opencode, antigravity, cursor, claude)
-orch workflow run workflows/feature-tdd.json --adapter mock
-```
-
-### Execution State & Run Recovery (`orch run`)
-
-```bash
-# List historical execution runs
-orch run list
-
-# Check status of an active or completed run
-orch run status run_5f8c4f80b54d
-
-# Inspect full step records, tokens, and errors
-orch run inspect run_5f8c4f80b54d --json
-
-# Cancel an active run safely
-orch run cancel run_5f8c4f80b54d
-```
-
-### Deployment & Uninstallation (`orch install` / `orch uninstall`)
-
-```bash
-# Deploy with dry-run simulation
-orch install cursor --dry-run
-orch install opencode --dry-run
-
-# Live deployment
-orch install antigravity
-
-# Safe rollback and uninstallation
-orch uninstall opencode
-```
+| **Health & Benchmarks** | `./bin/orch version`, `doctor`, `validate`, `benchmark` | Inspect runtime, schemas, adapters, and token savings |
+| **Skill Registry** | `./bin/orch skills list \| inspect <id> \| search "<q>" \| validate` | Discover and validate skill manifests against `schemas/skill-manifest.json` |
+| **Routing** | `./bin/orch route --task "<desc>" [--budget N] --explain` | Deterministically infer tier, select L2 skills, and trace token budget |
+| **Workflows & Specs** | `./bin/orch workflow list \| validate <file> \| run <file> --adapter <name>` | Validate and execute JSON workflow DAGs (`workflows/`) |
+| **Spec Compiler** | `./bin/orch spec init \| validate \| compile \| run <feature>` | Compile SDD `tasks.md` into executable workflow DAGs |
+| **Run Recovery & Stats** | `./bin/orch run list \| status <id> \| inspect <id> \| cancel <id> \| stats \| query \| reindex` | Track run state and query local SQLite execution metrics |
+| **Vault RAG** | `./ask-vault "<question>"`, `./ask-vault find "<topic>"` | Query project notes and architecture decisions before deep file reads |
 
 ---
 
-## 📊 SQLite Analytics & Observability
+## Client Adapters
 
-Orchestra features a local-first **SQLite Analytics Engine** (`.orchestra/analytics.db`) providing instant queries across thousands of historical runs.
+Orchestra keeps your rules and skills portable across `5` adapters (`orchestra/adapters/`):
 
-```bash
-# View comprehensive aggregate statistics
-orch run stats
-```
+| Adapter | Install Target / Behavior | Guide |
+|---|---|---|
+| **Antigravity** | `.agents/skills/<id>/SKILL.md`, global rules, plugin manifest | [`docs/antigravity-cli.md`](docs/antigravity-cli.md) |
+| **OpenCode** | `~/.config/opencode/` (`@orchestra` primary, specialists hidden) | [`docs/opencode.md`](docs/opencode.md) |
+| **Cursor** | `.cursor/rules/orchestra.mdc` (`alwaysApply: true`) | [`docs/cursor.md`](docs/cursor.md) |
+| **Claude Code** | Root `CLAUDE.md` + `.claude/skills/` | [`docs/claude.md`](docs/claude.md) |
+| **Project / Mock** | Standalone repo install or in-memory test adapter | [`docs/adapters.md`](docs/adapters.md) |
+
+---
+
+## Bundled Skills Catalog
+
+Orchestra ships [`skills/orchestra/SKILL.md`](skills/orchestra/SKILL.md) (core L0–L2 loader) alongside `15` schema-validated skills (`skills/<id>/SKILL.md` + `manifest.json`, mirrored in `.agents/skills/`):
+
+| Skill ID | Kind | Version | Purpose | Upstream & License |
+|---|---|---|---|---|
+| [`caveman`](skills/caveman/SKILL.md) | `session-ambient` | `3.1.0` | Token-saving terse voice engine (`/caveman`, `/ultracave`, `/megacave`) | `S-Jrld/Orchestra` (MIT) |
+| [`ponytail`](skills/ponytail/SKILL.md) | `task-leaf` | `5.4.0` | Smallest complete change, YAGNI ladder, `/ponytail-review`, `/ponytail-task-to-pr` | `DietrichGebert/ponytail` (MIT) |
+| [`prompt-translator`](skills/prompt-translator/SKILL.md) | `task-leaf` | `1.0.0` | `/sharpen`, `/in-your-own-words`, `/reframe` intent & verification locking | `S-Jrld/Orchestra` (MIT) |
+| [`superpowers`](skills/superpowers/SKILL.md) | `task-leaf` | `7.0.0` | Brainstorming, systematic debugging, TDD, verification discipline | `obra/superpowers` (MIT) |
+| [`speckit`](skills/speckit/SKILL.md) | `task-leaf` | `1.5.1` | Spec-driven development (`specify -> clarify -> plan -> tasks -> DAG`) | `github/spec-kit` (MIT) |
+| [`impeccable`](skills/impeccable/SKILL.md) | `task-leaf` | `4.13.19` | Frontend craft, layout polish, WCAG AA, Squint/Notan focus checks | `pbakaus/impeccable` (MIT) |
+| [`ui_ux_pro_max`](skills/ui_ux_pro_max/SKILL.md) | `task-leaf` | `2.15.0` | Design intelligence for styles, palettes, font pairings, charts | `nextlevelbuilder/ui-ux-pro-max-skill` (MIT) |
+| [`modern_web_guidance`](skills/modern_web_guidance/SKILL.md) | `task-leaf` | `1.0.0` | Baseline HTML/CSS/DOM & Web APIs best practices | `GoogleChrome/modern-web-guidance` (Apache-2.0) |
+| [`chrome_devtools`](skills/chrome_devtools/SKILL.md) | `task-leaf` | `1.10.1` | Browser DOM/CSS debugging, traces, and runtime verification | `ChromeDevTools/chrome-devtools-mcp` (Apache-2.0) |
+| [`addy_osmani`](skills/addy_osmani/SKILL.md) | `task-leaf` | `0.6.19` | Core Web Vitals, bundle hygiene, runtime profiling, slow-code fixes | `addyosmani/agent-skills` (MIT) |
+| [`understand_anything`](skills/understand_anything/SKILL.md) | `task-leaf` | `2.10.6` | Codebase onboarding and BM25+ ranked knowledge-graph retrieval | `Egonex-AI/Understand-Anything` (MIT) |
+| [`graphify`](skills/graphify/SKILL.md) | `task-leaf` | `1.0.0` | Structural dependency graphs, god-node detection, clustering | `S-Jrld/Orchestra` (MIT) |
+| [`archify`](skills/archify/SKILL.md) | `task-leaf` | `3.3.5` | C4 models, syntax-safe Mermaid/SVG diagrams, coupling & cycle analysis | `tt-a1i/archify` (MIT) |
+| [`agent_reach`](skills/agent_reach/SKILL.md) | `task-leaf` | `1.6.2` | Read-only external web, social thread, and transcript intelligence | `Panniantong/Agent-Reach` (MIT) |
+| [`humanizer`](skills/humanizer/SKILL.md) | `task-leaf` | `4.0.0` | Strips AI writing tells while preserving technical substance | `blader/humanizer` (MIT) |
+
+---
+
+## Repository Structure & Documentation
 
 ```text
-=== Orchestra Execution Analytics (SQLite) ===
-Total Runs:       22 (11 succeeded, 9 failed, 2 cancelled)
-Success Rate:     50.0%
-Tokens Consumed:  16,500 (Cost: $0.0000)
-Avg Run Duration: 0.25s
-
-Runs by Tier:
-  • Normal        : 12 runs (avg 1375.0 tokens)
-  • Tiny          : 10 runs (avg 0 tokens)
-
-Steps by Role:
-  • advisor       : 3 total steps (0 failed)
-  • orchestra     : 12 total steps (0 failed)
-  • researcher    : 12 total steps (0 failed)
-  • reviewer      : 3 total steps (0 failed)
-  • tester        : 13 total steps (9 failed)
+Orchestra/
+├── AGENTS.md                 # L0 Constitutional Kernel (precedence, tiers, exit predicates)
+├── ORCHESTRATOR.md           # L1 Task Router (checklist lock, mode reset, single-leaf rule)
+├── agents/                   # @orchestra (primary) + internal subagents (researcher, advisor, tester, reviewer)
+├── protocols/                # L2 engineering, subagent dispatch, and token-economy protocols
+├── skills/                   # 15 manifest-backed skills + orchestra loader + flat adapters
+├── .agents/skills/           # Portable workspace skill mirror
+├── orchestra/                # Zero-dependency Python runtime, router, workflow DAG, SQLite analytics, security
+├── schemas/                  # JSON Schema Draft 2020-12 contracts (skill-manifest, task-contract, etc.)
+├── workflows/                # Declarative JSON workflow DAG definitions
+├── templates/                # ACTIVE_TASK.md, ADR_TEMPLATE.md, EXECUTION_BRIEF.md, verification templates
+├── scripts/                  # bootstrap.sh, install.sh, remote-install.sh, validate.sh
+└── tests/                    # 134 unit, integration, adapter, regression, and benchmark tests
 ```
 
+- **Architecture & Specs:** [`docs/architecture.md`](docs/architecture.md) · [`docs/routing.md`](docs/routing.md) · [`docs/workflows.md`](docs/workflows.md) · [`docs/context-economy.md`](docs/context-economy.md) · [`docs/security-model.md`](docs/security-model.md) · [`spec/README.md`](spec/README.md)
+- **Operations & Guides:** [`docs/installation.md`](docs/installation.md) · [`docs/benchmarking.md`](docs/benchmarking.md) · [`docs/troubleshooting.md`](docs/troubleshooting.md) · [`docs/roadmap.md`](docs/roadmap.md)
+
+---
+
+## Validation & Automated Testing
+
 ```bash
-# Query runs with structured filters
-orch run query --status succeeded --tier Normal --limit 5
-
-# Rebuild SQLite index from disk JSON files
-orch run reindex
-```
-
----
-
-## ⚡ Token Economy & Context Density
-
-Orchestra optimizes the **Token Density Equation**:
-
-$$\text{Token Density} = \frac{\text{Verified Engineering Quality} \times \text{Decision Correctness}}{\text{Input Context} + \text{Reasoning Overhead} + \text{Conversational Fluff}}$$
-
-### The Context Tiering Model
-
-Rather than dumping 30,000+ tokens of monolithic rules into every prompt, Orchestra loads context on demand in **strictly bounded tiers**:
-
-| Layer | Component | Context Cost | Lifecycle |
-|---|---|:---:|---|
-| **L0 Kernel** | [`AGENTS.md`](AGENTS.md) | ~700 tokens | Permanent constitutional system prompt (includes Caveman & Ponytail engines) |
-| **L1 Router** | [`ORCHESTRATOR.md`](ORCHESTRATOR.md) | ~400 tokens | Transient classification and skill routing table |
-| **L2 Leaf** | [`skills/<id>/SKILL.md`](skills/) | ~600–900 tokens | Single active domain skill loaded strictly on demand |
-| **L3 Artifacts** | [`templates/`](templates/) | Variable | Execution briefs, ADRs, test results, and verification proofs |
-
-### Ambient Session Voice: Caveman Engine
-
-Orchestra speaks in terse, high-density Caveman voice by default:
-- **40–60% output token reduction** across all conversational turns by eliminating pleasantries, recaps, filler words, and ceremony.
-- Answers first, active voice, imperative grammar.
-- Code blocks, commands, file paths, numbers, and stack traces remain **100% exact and verbatim**.
-- Automatic clarity fallback for security boundaries, irreversible actions, and user questions.
-
-You can adjust compression at any time using slash commands:
-- `/caveman`: Default terse mode (~40–50% reduction).
-- `/ultracave`: Extreme density; technical facts stated once (~60–70% reduction).
-- `/megacave`: Classical Chinese (文言文) mode for ultra-compact payloads (~75% reduction).
-- `stop caveman`: Disables Caveman voice; resumes standard conversational prose.
-
-### Ambient Code Quality: Ponytail Engine
-
-Orchestra enforces the **Smallest Complete Change Ladder** on every code edit via the Ponytail engine:
-- **53% code reduction, 45% tokens saved, 98% test coverage** for risky logic without speculative bloat.
-- **Decision Ladder**: Does it need to exist? (YAGNI) → Already in codebase? (Reuse) → Stdlib/platform feature? → Installed dependency? → Clear one-liner? → Minimum code that works.
-- **Non-negotiable floors**: Never cut validation at trust boundaries, error handling, security/auth checks, a11y standards (WCAG AA), or automated tests.
-- **Technical Debt Ledger**: Intentional trade-offs are documented with `shortcut: <the limit>, <when to upgrade>`.
-- **Response Sign-off**: Every code turn concludes with what was skipped and known operational ceilings.
-
-Specialist commands:
-- `/ponytail`: Enforces smallest complete change (default).
-- `/ponytail-review`: Strict diff audit (correct, safe, load-resilient, tested, lean).
-- `/ponytail-audit`: Full codebase scan for bloat, dead code, and merge/delete candidates.
-- `/ponytail-debt`: Scan and format all marked shortcuts into a prioritized debt ledger.
-
-### Empirical Benchmark Results
-
-Measured via [`orch benchmark`](tests/benchmarks/test_benchmarks.py) across 6 representative engineering scenarios:
-
-| Scenario | Tier | Monolithic Prompt | Orchestra Tiered | Token Savings | Status |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Documentation Typo Fix | `Tiny` | 10,728 tokens | 2,602 tokens | **-75.7%** | PASS |
-| Normal Feature TDD | `Complex` | 10,728 tokens | 2,602 tokens | **-75.7%** | PASS |
-| Frontend Responsive UI | `Normal` | 10,728 tokens | 2,617 tokens | **-75.6%** | PASS |
-| Codebase Exploration | `Architectural` | 10,728 tokens | 2,497 tokens | **-76.7%** | PASS |
-| Database Query Profiling | `Normal` | 10,728 tokens | 2,661 tokens | **-75.2%** | PASS |
-| Cross-Module Auth Refactor | `Complex` | 10,728 tokens | 2,219 tokens | **-79.3%** | PASS |
-| **Average Across Scenarios** | — | **10,728 tokens** | **2,533 tokens** | **-76.4%** | **PASS** |
-
----
-
-## 🛡️ Engineering Discipline & Security
-
-### Execution Tiers
-
-Orchestra bounds every task with clear execution tiers and hard stop conditions:
-
-| Tier | Scope | Required Gates | Stop Condition |
-|---|---|---|---|
-| **Tiny** | Typo, naming, comment, formatting | Diff re-read, scope check, clean lint | Diff clean, zero scope creep |
-| **Normal** | Feature, bugfix, schema, endpoint | Red-Green TDD, regression suite pass | Suite green, behavior verified |
-| **Complex** | Cross-module, auth, breaking API | Threat pass, rollback plan, scoped brief | Confirmed plan, ADR logged, green tests |
-| **Architectural** | Subsystem, new database, framework | Trade-off matrix, ADR approved before code | Approved ADR in `DECISIONS.md` |
-
-### Runtime Security Guardrails
-
-Orchestra treats documentation and prompts as guidelines, not security boundaries. Security is enforced at runtime by [`SecurityPolicyEngine`](orchestra/security/policy.py):
-
-1. **Path Traversal Sandboxing**: [`PathSandbox`](orchestra/security/sandbox.py) blocks traversal attacks (`../`, `/etc/`, `/root/`, `~/.ssh/`) outside allowed workspace roots.
-2. **Protected Security Patterns**: Hard blocks on modifying sensitive targets:
-   - `**/.git/**`
-   - `**/.env*`
-   - `**/id_rsa*`
-   - `**/credentials*`
-3. **Secret Redaction**: [`SecretRedactor`](orchestra/security/sandbox.py) sanitizes API keys (`ghp_...`, `sk-proj-...`, bearer tokens) before briefs, logs, or run records are written to disk.
-4. **Least-Privilege Agent Masks**: Permissions enforced at runtime; specialist agents (e.g. `@researcher`) are locked to read-only actions.
-
----
-
-## 📦 Portable Skill Suite
-
-All skills conform to the canonical portable layout (`skills/<id>/SKILL.md` + `manifest.json`):
-
-| Skill ID | Kind | Trigger Intents & Keywords | Upstream Source & License |
-|---|---|---|---|
-| [`caveman`](skills/caveman/SKILL.md) | `session-ambient` | Terse mode, token economy, compression | Native Orchestra Engine (MIT) |
-| [`superpowers`](skills/superpowers/SKILL.md) | `task-leaf` | Feature, bugfix, TDD red/green, plan execution | `obra/superpowers` (MIT) |
-| [`impeccable`](skills/impeccable/SKILL.md) | `task-leaf` | UI components, design polish, a11y, responsive | `pbakaus/impeccable` (MIT) |
-| [`ui_ux_pro_max`](skills/ui_ux_pro_max/SKILL.md) | `task-leaf` | Design systems, palettes, style pairing, charts | `nextlevelbuilder/ui-ux-pro-max` (MIT) |
-| [`graphify`](skills/graphify/SKILL.md) | `task-leaf` | Structural graphs, dependency clusters, god nodes | Native Knowledge Graph Spec (MIT) |
-| [`understand_anything`](skills/understand_anything/SKILL.md) | `task-leaf` | Codebase onboarding, functional mental model | `Egonex-AI/Understand-Anything` (MIT) |
-| [`archify`](skills/archify/SKILL.md) | `task-leaf` | Architecture diagrams, C4 models, Mermaid specs | `tt-a1i/archify` (MIT) |
-| [`addy_osmani`](skills/addy_osmani/SKILL.md) | `task-leaf` | Web performance, bundle optimization, Core Web Vitals | `addyosmani/agent-skills` (MIT) |
-| [`ponytail`](skills/ponytail/SKILL.md) | `task-leaf` | Minimal code, anti-bloat, YAGNI, code review, debt tracking | `DietrichGebert/ponytail` (MIT) |
-
----
-
-## 📚 Complete Documentation Sitemap
-
-### Core Architecture & Specifications
-- [Framework Architecture Overview](docs/architecture.md)
-- [Implementation Baseline & Audit Report](docs/implementation-baseline.md)
-- [Canonical Specification & Schemas](docs/specification.md)
-- [Skill Registry & Discovery Engine](docs/skill-registry.md)
-- [Deterministic Routing Pipeline](docs/routing.md)
-- [Declarative DAG Workflows](docs/workflows.md)
-- [Context Economy & Token Density](docs/context-economy.md)
-- [Multi-Metric Budget Management](docs/budget-management.md)
-- [Runtime Security & Sandboxing Model](docs/security-model.md)
-
-### Client Adapters
-- [Client Adapters Architecture](docs/adapters.md)
-- [Google Antigravity CLI Integration Guide](docs/antigravity-cli.md)
-- [OpenCode Integration Guide](docs/opencode.md)
-- [Cursor & VS Code Integration Guide](docs/cursor.md)
-- [Claude Code CLI Integration Guide](docs/claude.md)
-
-### Operations & Release Quality
-- [Installation, Updates & Rollback Guide](docs/installation.md)
-- [Troubleshooting & Error Codes](docs/troubleshooting.md)
-- [Token Efficiency Benchmarking](docs/benchmarking.md)
-- [Development Roadmap](docs/roadmap.md)
-
-### Formal Specifications (`spec/`)
-- [Specification Overview](spec/README.md)
-- [Execution Lifecycle Specification](spec/lifecycle.md)
-- [Versioning & Compatibility Policy](spec/versioning.md)
-- [Adapter Compatibility Contract](spec/compatibility.md)
-- [Security & Trust Boundaries](spec/security.md)
-- [Standard Error Codes](spec/errors.md)
-
----
-
-## 🧪 Validation & Automated Testing
-
-### 1. Repository Baseline Validator
-Checks required files, single-agent contracts, link integrity, and token budgets:
-```bash
+# 1. Required files, agent modes, relative links, and line/token bounds
 bash scripts/validate.sh
-```
 
-### 2. Automated Conformance Test Suite (58 Tests)
-Executes unit, integration, adapter, security, regression, and benchmark suites:
-```bash
+# 2. Skill manifest Draft 2020-12 validation
+./bin/orch skills validate
+
+# 3. Full automated suite (134 unit, integration, adapter, regression, and benchmark tests)
 PYTHONPATH=. python3 -m unittest discover -s tests -p "test_*.py" -v
+
+# 4. Token-efficiency benchmark
+./bin/orch benchmark
 ```
 
 ---
 
-## 📄 License & Attribution
+## License
 
-Orchestra is licensed under the [MIT License](LICENSE).
-
-Upstream skills and adapters retain their respective open-source licenses as documented in their canonical manifests and the [Implementation Baseline](docs/implementation-baseline.md).
-
----
-
-<p align="center">
-  <b>Built for developers who demand high engineering discipline and maximum token density from their AI agents.</b>
-</p>
+Orchestra is released under the [MIT License](LICENSE). Bundled skill definitions retain their respective upstream open-source licenses listed in each `manifest.json`.

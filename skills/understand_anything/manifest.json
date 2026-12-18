@@ -2,12 +2,12 @@
   "schema_version": "1.0.0",
   "id": "understand_anything",
   "name": "Understand Anything Onboarding",
-  "version": "1.0.0",
+  "version": "2.10.6",
   "kind": "task-leaf",
-  "summary": "Multi-agent codebase onboarding, hierarchical functional parsing, and guided exploration tours.",
+  "summary": "Multi-agent codebase onboarding, hierarchical functional parsing, BM25+ ranked graph search, and guided exploration tours.",
   "source": {
     "repo": "https://github.com/Egonex-AI/Understand-Anything.git",
-    "revision": "f2d0164",
+    "revision": "v2.10.6",
     "license": "MIT",
     "upstream_author": "Egonex AI"
   },
@@ -25,16 +25,23 @@
       "understand",
       "tour",
       "architecture",
-      "start"
+      "start",
+      "knowledge-graph"
     ],
     "command_triggers": [
-      "/understand-anything"
+      "/understand-anything",
+      "/understand",
+      "/understand-onboard",
+      "/understand-chat",
+      "/understand-explain",
+      "/understand-diff"
     ]
   },
   "capabilities": [
     "codebase_onboarding",
     "architecture_synthesis",
-    "interactive_tour"
+    "interactive_tour",
+    "bm25_graph_retrieval"
   ],
   "dependencies": [],
   "conflicts": [],

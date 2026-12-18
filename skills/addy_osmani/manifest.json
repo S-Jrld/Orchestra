@@ -2,12 +2,12 @@
   "schema_version": "1.0.0",
   "id": "addy_osmani",
   "name": "Addy Osmani Performance Patterns",
-  "version": "0.6.13",
+  "version": "0.6.19",
   "kind": "task-leaf",
   "summary": "Web performance optimization patterns, bundle reduction, runtime efficiency, and Core Web Vitals.",
   "source": {
     "repo": "https://github.com/addyosmani/agent-skills.git",
-    "revision": "aeac41d",
+    "revision": "0.6.19",
     "license": "MIT",
     "upstream_author": "Addy Osmani"
   },
@@ -18,7 +18,8 @@
       "core web vitals",
       "latency reduction",
       "memory leak",
-      "slow page"
+      "slow page",
+      "make code faster"
     ],
     "keywords": [
       "performance",
@@ -27,7 +28,8 @@
       "vitals",
       "speed",
       "optimization",
-      "profiling"
+      "profiling",
+      "slow code"
     ],
     "command_triggers": [
       "/addy-osmani"
