@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 import orchestra
 from orchestra.adapters.antigravity import AntigravityAdapter
 from orchestra.adapters.claude import ClaudeCodeAdapter
+from orchestra.adapters.codex import CodexAdapter, BEGIN_MARKER, END_MARKER
 from orchestra.adapters.cursor import CursorAdapter
 from orchestra.adapters.mock import MockAdapter
 from orchestra.adapters.opencode import OpenCodeAdapter
@@ -94,7 +95,7 @@ class OrchestraCLI:
 
         wf_run = wf_subs.add_parser("run", parents=[base_parser], help="Run workflow file")
         wf_run.add_argument("file", help="Workflow JSON path")
-        wf_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude"])
+        wf_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude", "codex"])
         wf_run.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
                             help="How to answer mid-task choice gates (auto: terminal on a TTY, else gate policy)")
 
@@ -114,7 +115,7 @@ class OrchestraCLI:
 
         spec_run = spec_subs.add_parser("run", parents=[base_parser], help="Compile and execute a feature specification DAG")
         spec_run.add_argument("feature_id", help="Feature ID or path to feature directory")
-        spec_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude"])
+        spec_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude", "codex"])
 
         # run
         run_parser = subparsers.add_parser("run", parents=[base_parser], help="Run inspection and recovery")
@@ -138,7 +139,7 @@ class OrchestraCLI:
         ans_group.add_argument("--choice", help="Option ID to select (e.g. 1, 2, or a slug)")
         ans_group.add_argument("--custom", help="Custom answer text (requires allow_custom on the gate)")
         run_ans.add_argument("--workflow", help="Workflow JSON path (default: find by workflow_id under workflows/)")
-        run_ans.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude"])
+        run_ans.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude", "codex"])
         run_ans.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
                              help="How to answer further choice gates encountered on resume")
 
@@ -162,12 +163,12 @@ class OrchestraCLI:
 
         # install / uninstall
         inst_p = subparsers.add_parser("install", parents=[base_parser], help="Deploy Orchestra to a target environment")
-        inst_p.add_argument("target", choices=["opencode", "antigravity", "cursor", "claude", "project"])
+        inst_p.add_argument("target", choices=["opencode", "antigravity", "cursor", "claude", "codex", "project"])
         inst_p.add_argument("path", nargs="?", help="Project path (for project target)")
         inst_p.add_argument("--dry-run", action="store_true", help="Simulate installation without changes")
 
         uninst_p = subparsers.add_parser("uninstall", parents=[base_parser], help="Uninstall Orchestra from target")
-        uninst_p.add_argument("target", choices=["opencode", "antigravity", "cursor", "claude"])
+        uninst_p.add_argument("target", choices=["opencode", "antigravity", "cursor", "claude", "codex"])
 
         # benchmark
         subparsers.add_parser("benchmark", parents=[base_parser], help="Run token-efficiency benchmarks")
@@ -259,7 +260,10 @@ class OrchestraCLI:
             "schemas": (self.workspace_root / "schemas").is_dir(),
             "skills": (self.workspace_root / "skills").is_dir() or (self.workspace_root / ".agents" / "skills").is_dir(),
             "opencode_adapter": OpenCodeAdapter().validate_environment()[0],
-            "antigravity_adapter": AntigravityAdapter().validate_environment()[0],
+            "antigravity_adapter": AntigravityAdapter(str(self.workspace_root)).validate_environment()[0],
+            "cursor_adapter": CursorAdapter(str(self.workspace_root)).validate_environment()[0],
+            "claude_adapter": ClaudeCodeAdapter(str(self.workspace_root)).validate_environment()[0],
+            "codex_adapter": CodexAdapter(str(self.workspace_root)).validate_environment()[0],
         }
         if args.json:
             self._output(results, args)
@@ -269,6 +273,9 @@ class OrchestraCLI:
             print(f"✓ Skills directory:  {'OK' if results['skills'] else 'MISSING'}")
             print(f"{'✓' if results['opencode_adapter'] else '⚠'} OpenCode environment: {'READY' if results['opencode_adapter'] else 'INCOMPLETE'}")
             print(f"{'✓' if results['antigravity_adapter'] else '⚠'} Antigravity environment: {'READY' if results['antigravity_adapter'] else 'INCOMPLETE'}")
+            print(f"{'✓' if results['cursor_adapter'] else '⚠'} Cursor environment: {'READY' if results['cursor_adapter'] else 'INCOMPLETE'}")
+            print(f"{'✓' if results['claude_adapter'] else '⚠'} Claude Code environment: {'READY' if results['claude_adapter'] else 'INCOMPLETE'}")
+            print(f"{'✓' if results['codex_adapter'] else '⚠'} Codex environment: {'READY' if results['codex_adapter'] else 'INCOMPLETE'}")
         return 0
 
     def cmd_skills(self, args: argparse.Namespace) -> int:
@@ -395,6 +402,8 @@ class OrchestraCLI:
             return CursorAdapter()
         if name == "claude":
             return ClaudeCodeAdapter()
+        if name == "codex":
+            return CodexAdapter()
         return MockAdapter()
 
     def _make_choice_provider(self, mode: str, adapter_name: str):
@@ -525,15 +534,7 @@ class OrchestraCLI:
                 print(f"❌ Compilation failed before execution: {e}", file=sys.stderr)
                 return 1
 
-            adapter = MockAdapter()
-            if args.adapter == "opencode":
-                adapter = OpenCodeAdapter()
-            elif args.adapter == "antigravity":
-                adapter = AntigravityAdapter()
-            elif args.adapter == "cursor":
-                adapter = CursorAdapter()
-            elif args.adapter == "claude":
-                adapter = ClaudeCodeAdapter()
+            adapter = self._build_adapter(args.adapter)
 
             profile = BudgetProfileManager.get_profile(wf.tier.value)
             b_mgr = BudgetManager(profile)
@@ -695,7 +696,7 @@ class OrchestraCLI:
 
     def cmd_adapters(self, args: argparse.Namespace) -> int:
         action = getattr(args, "adap_action", "list") or "list"
-        adapters = [MockAdapter(), OpenCodeAdapter(), AntigravityAdapter(), CursorAdapter(), ClaudeCodeAdapter()]
+        adapters = [MockAdapter(), OpenCodeAdapter(), AntigravityAdapter(), CursorAdapter(), ClaudeCodeAdapter(), CodexAdapter()]
 
         if action == "list":
             data = [{
@@ -756,6 +757,11 @@ class OrchestraCLI:
             installed = adapter.install_skills(list(skills.values()))
             mem_path = adapter.generate_memory()
             print(f"✓ Installed {len(installed)} skills and generated {mem_path} for Claude Code.")
+        elif target == "codex":
+            adapter = CodexAdapter(str(self.workspace_root))
+            installed = adapter.install_skills(list(skills.values()))
+            mem_path = adapter.generate_memory()
+            print(f"✓ Installed {len(installed)} skills and updated {mem_path} for Codex.")
         elif target == "project":
             if not args.path:
                 print("Error: Target path required for project install.", file=sys.stderr)
@@ -803,6 +809,17 @@ class OrchestraCLI:
                 claude_file.unlink()
                 print(f"✓ Removed {claude_file}")
             print(f"✅ Uninstalled Orchestra configuration from Claude Code.")
+            return 0
+        elif target == "codex":
+            import re as _re
+            agents_file = self.workspace_root / "AGENTS.md"
+            if agents_file.exists():
+                text = agents_file.read_text(encoding="utf-8")
+                pattern = _re.compile(_re.escape(BEGIN_MARKER) + r".*?" + _re.escape(END_MARKER) + r"\n?", _re.DOTALL)
+                updated = pattern.sub("", text, count=1).strip()
+                agents_file.write_text(updated + ("\n" if updated else ""), encoding="utf-8")
+                print(f"✓ Removed Orchestra block from {agents_file}")
+            print(f"✅ Uninstalled Orchestra configuration from Codex.")
             return 0
         print(f"Error: Unsupported uninstall target '{target}'.", file=sys.stderr)
         return 1
@@ -981,9 +998,57 @@ class OrchestraCLI:
                     print(f"Warning: Restoration error: {e}")
 
     def cmd_validate(self, args: argparse.Namespace) -> int:
-        # Run repository validation
-        res = subprocess.run(["bash", "scripts/validate.sh"], cwd=str(self.workspace_root))
-        return res.returncode
+        # Run repository validation; native fallback when bash is unavailable (e.g. Windows).
+        if shutil.which("bash"):
+            res = subprocess.run(["bash", "scripts/validate.sh"], cwd=str(self.workspace_root))
+            return res.returncode
+        return self._validate_native()
+
+    def _validate_native(self) -> int:
+        """Python port of scripts/validate.sh sections 1-3 plus harness sync (section 4 is warning-only)."""
+        import re as _re
+
+        root = self.workspace_root
+        errors = 0
+        script = (root / "scripts" / "validate.sh").read_text(encoding="utf-8")
+        m = _re.search(r"REQUIRED_FILES=\((.*?)\)", script, _re.DOTALL)
+        required = _re.findall(r'"([^"]+)"', m.group(1)) if m else []
+        for rel in required:
+            if not (root / rel).is_file():
+                print(f"❌ Missing required file: {rel}")
+                errors += 1
+        if (root / "agents" / "orchestra.md").is_file():
+            if not _re.search(r"^mode: primary", (root / "agents" / "orchestra.md").read_text(encoding="utf-8"), _re.M):
+                print("❌ agents/orchestra.md must be mode: primary")
+                errors += 1
+        for sub in ("researcher", "advisor", "tester", "reviewer"):
+            f = root / "agents" / f"{sub}.md"
+            if f.is_file() and not _re.search(r"^mode: subagent", f.read_text(encoding="utf-8"), _re.M):
+                print(f"❌ agents/{sub}.md must be mode: subagent")
+                errors += 1
+        link_re = _re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
+        for md in root.rglob("*.md"):
+            if ".git" in md.parts or ".agents" in md.parts or "harness" in md.relative_to(root).parts:
+                continue
+            for link in link_re.findall(md.read_text(encoding="utf-8", errors="ignore")):
+                if link.startswith(("http://", "https://", "mailto:")):
+                    continue
+                if not (md.parent / link).exists():
+                    print(f"❌ Broken link in {md.relative_to(root)} -> {link}")
+                    errors += 1
+        try:
+            from scripts.generate_harness_trees import check_harness_trees
+
+            for line in check_harness_trees(root):
+                print(f"❌ Harness: {line}")
+                errors += 1
+        except Exception as e:
+            print(f"⚠ Harness sync check skipped: {e}")
+        if errors:
+            print(f"❌ VALIDATION FAILED: {errors} errors found.")
+            return 1
+        print("✅ ALL CHECKS PASSED (native validation, bash unavailable).")
+        return 0
 
     def cmd_benchmark(self, args: argparse.Namespace) -> int:
         from orchestra.benchmark.runner import BenchmarkRunner

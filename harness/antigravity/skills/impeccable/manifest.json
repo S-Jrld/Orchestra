@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "id": "impeccable",
+  "name": "Impeccable UI Craft",
+  "version": "4.13.19",
+  "kind": "task-leaf",
+  "summary": "Frontend craft and styling engine enforcing clear design POV, user attention modes, visual hierarchy, accessibility (WCAG AA), squint/notan focus tests, and responsive state completeness.",
+  "source": {
+    "repo": "https://github.com/pbakaus/impeccable.git",
+    "revision": "skill-v4.13.19",
+    "license": "MIT",
+    "upstream_author": "Paul Bakaus"
+  },
+  "triggers": {
+    "intents": [
+      "frontend craft",
+      "ui design",
+      "component styling",
+      "accessibility",
+      "responsive layout",
+      "visual hierarchy",
+      "design critique"
+    ],
+    "keywords": [
+      "ui",
+      "ux",
+      "css",
+      "tailwind",
+      "component",
+      "layout",
+      "a11y",
+      "wcag",
+      "responsive",
+      "polish"
+    ],
+    "command_triggers": [
+      "/impeccable",
+      "/craft",
+      "/shape",
+      "/critique",
+      "/audit"
+    ]
+  },
+  "capabilities": [
+    "ui_craft",
+    "layout_architecture",
+    "a11y_compliance",
+    "responsive_polish",
+    "design_critique"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 750,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": false,
+    "requires_approval": false
+  }
+}

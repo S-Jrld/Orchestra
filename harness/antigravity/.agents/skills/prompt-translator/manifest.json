@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "id": "prompt-translator",
+  "name": "Prompt Translator & Reframer",
+  "version": "1.0.0",
+  "kind": "task-leaf",
+  "summary": "Captures literal user intent, reframes vague symptoms into domain terms, surfaces open ambiguities, and outputs a verified sharpened prompt without inventing unasked scope.",
+  "source": {
+    "repo": "https://github.com/S-Jrld/Orchestra",
+    "revision": "v1.0.0",
+    "license": "MIT",
+    "upstream_author": "Orchestra"
+  },
+  "triggers": {
+    "intents": [
+      "translate prompt",
+      "sharpen prompt",
+      "clarify prompt",
+      "reframe problem",
+      "in your own words"
+    ],
+    "keywords": [
+      "translate",
+      "sharpen",
+      "reframe",
+      "clarify",
+      "intent",
+      "ambiguities"
+    ],
+    "command_triggers": [
+      "/prompt-translator",
+      "/sharpen",
+      "/reframe"
+    ]
+  },
+  "capabilities": [
+    "intent_capture",
+    "domain_reframing",
+    "prompt_sharpening",
+    "verification_scoping"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 750,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

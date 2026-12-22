@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "id": "orchestra",
+  "name": "Orchestra Core Router",
+  "version": "1.0.0",
+  "kind": "composite",
+  "summary": "Model-agnostic AI orchestration, lazy L0-L2 context routing, and ask-vault local RAG.",
+  "source": {
+    "repo": "https://github.com/S-Jrld/Orchestra",
+    "revision": "v1.0.0",
+    "license": "MIT"
+  },
+  "triggers": {
+    "intents": [
+      "orchestra",
+      "orchestration",
+      "context routing",
+      "ask-vault",
+      "skill routing"
+    ],
+    "keywords": [
+      "orchestra",
+      "orchestrator",
+      "routing",
+      "ask-vault",
+      "constitution"
+    ],
+    "command_triggers": [
+      "/orchestra"
+    ]
+  },
+  "capabilities": [
+    "context_routing",
+    "task_classification",
+    "skill_resolution",
+    "ask_vault_recall"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Ambient",
+    "estimated_tokens": 400,
+    "requires_network": false,
+    "requires_shell": true
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

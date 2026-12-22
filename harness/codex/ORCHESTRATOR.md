@@ -1,0 +1,53 @@
+# ORCHESTRATOR
+
+> L1 Router. Classify task, load single leaf/protocol, bind steps, stop. Zero domain bloat here.
+
+## Session vs Task Skills
+
+- **Ambient (Session)**: [caveman](skills/caveman/SKILL.md) (voice/tokens) · [ponytail](skills/ponytail/SKILL.md) (minimalism).
+- **On-Demand**: Load one leaf strictly on trigger match; unload before next stage.
+
+## Step Binding & Mode Reset
+
+- **Checklist Lock**: Copy active workflow/skill steps verbatim into your task tracker (`update_steps` or `ACTIVE_TASK.md`) before Step 1; never skip steps silently.
+- **Mode Reset**: When user pivots (`"new task"`), unload prior L2 context and re-classify from this table.
+
+---
+
+## Task Routing Table
+
+| Task Intent | Primary Skill / Protocol | Tier | Stop Condition |
+|---|---|---|---|
+| **Terse mode / less tokens** | [caveman](skills/caveman/SKILL.md) | Ambient | Caveman active, zero fluff, verbatim code |
+| **Translate / sharpen / reframe prompt** | [prompt-translator](skills/prompt-translator/SKILL.md) | Normal | Intent restated, ambiguities flagged, sharpened prompt delivered |
+| **Typo, comment, formatting** | [ENGINEERING_STANDARDS](protocols/ENGINEERING_STANDARDS.md) | Tiny | Diff re-read clean, no scope creep |
+| **Feature, bugfix, logic change** | [superpowers](skills/superpowers/SKILL.md) | Normal | Red-Green TDD cycle complete, suite green |
+| **Spec-driven dev, SDD, spec/plan/tasks** | [speckit](skills/speckit/SKILL.md) | Normal | Spec & plan approved, tasks compiled to DAG |
+| **UI component, layout, styling** | [impeccable](skills/impeccable/SKILL.md) | Normal | Visual hierarchy verified, a11y baseline met |
+| **Design system, palette, style, fonts** | [ui_ux_pro_max](skills/ui_ux_pro_max/SKILL.md) | Normal | Verified style, palette, and font pairing reported |
+| **Codebase discovery, onboarding** | [understand_anything](skills/understand_anything/SKILL.md) | Normal | Key modules mapped, guided tour delivered |
+| **External research, social/media, web** | [agent_reach](skills/agent_reach/SKILL.md) | Normal | Findings verified across channels, source attributed |
+| **Deep dependency & structure graph** | [graphify](skills/graphify/SKILL.md) | Normal | Knowledge graph built, god-nodes reported |
+| **System diagrams & C4 models** | [archify](skills/archify/SKILL.md) | Normal | Mermaid / SVG diagram validated & rendered |
+| **Performance, bundle, latency fix** | [addy_osmani](skills/addy_osmani/SKILL.md) | Normal–Complex | Metrics measured before AND after; no speculative cache |
+| **Browser automation, DOM/CSS debug** | [chrome_devtools](skills/chrome_devtools/SKILL.md) | Normal | Clean console, verified DOM snapshot / screenshot |
+| **Prose editing, remove AI tells** | [humanizer](skills/humanizer/SKILL.md) | Normal | AI patterns stripped, factual substance preserved |
+| **Modern web standards, HTML/CSS/DOM** | [modern_web_guidance](skills/modern_web_guidance/SKILL.md) | Normal | Baseline compliance verified, citation reported |
+| **Minimal code, anti-bloat, YAGNI** | [ponytail](skills/ponytail/SKILL.md) | Ambient / Normal | Smallest diff; `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` |
+| **Subagents, parallel fan-out, swarms** | [SUBAGENT_DISPATCH](protocols/SUBAGENT_DISPATCH.md) | Complex | Pilot verified, scoped briefs confirmed, threat reviewed |
+| **Subsystem, framework, store change** | [ENGINEERING_STANDARDS](protocols/ENGINEERING_STANDARDS.md) | Architectural | ADR approved in `DECISIONS.md` before coding |
+
+---
+
+## Multi-Skill Pipeline & Execution Rules
+
+1. **Pipeline Order**: `Prompt Sharpening → Discovery → Spec → Design/ADR → Web Standards → TDD/Minimalism → Design System → UI Polish → Prose → Browser Check → Diagram → Delivery`.
+2. **Single-Leaf Rule**: Never parallel-load L2 skills; finish or unload current stage before loading next.
+3. **Host Primitives**: Bind checklists (`update_steps` / `ACTIVE_TASK.md`), delegate via scoped subagents/workflows/swarms, and use native schedules for timed/recurring checks.
+
+---
+
+## Tier Escalation & Stop Rule
+
+- Escalate `Normal → Complex` on public contracts, schema migrations, or irreversible/security-boundary actions; escalate `Complex → Architectural` on boundary/tech-choice ambiguity.
+- Never load more than `AGENTS.md` + `ORCHESTRATOR.md` + one active L2 leaf simultaneously; re-classify if wider scope is needed.

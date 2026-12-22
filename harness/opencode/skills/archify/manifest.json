@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "id": "archify",
+  "name": "Archify System Diagrams",
+  "version": "3.3.5",
+  "kind": "task-leaf",
+  "summary": "Architectural modeling, C4 model generation, repository coupling/cycle analysis, and syntax-safe Mermaid, SVG, and standalone explainer diagramming.",
+  "source": {
+    "repo": "https://github.com/tt-a1i/archify.git",
+    "revision": "v3.3.5",
+    "license": "MIT",
+    "upstream_author": "tt-a1i"
+  },
+  "triggers": {
+    "intents": [
+      "architecture diagram",
+      "mermaid",
+      "c4 model",
+      "sequence diagram",
+      "er diagram",
+      "system design",
+      "coupling analysis",
+      "cycle detection"
+    ],
+    "keywords": [
+      "diagram",
+      "mermaid",
+      "c4",
+      "architecture",
+      "flowchart",
+      "topology",
+      "sequence",
+      "erd",
+      "explainer"
+    ],
+    "command_triggers": [
+      "/archify"
+    ]
+  },
+  "capabilities": [
+    "mermaid_generation",
+    "architecture_modeling",
+    "c4_diagramming",
+    "coupling_cycle_analysis"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 750,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "id": "chrome_devtools",
+  "name": "Chrome DevTools MCP",
+  "version": "1.10.1",
+  "kind": "task-leaf",
+  "summary": "Browser automation, DOM inspection, computed CSS styling, console debugging, and runtime verification via Chrome DevTools MCP.",
+  "source": {
+    "repo": "https://github.com/ChromeDevTools/chrome-devtools-mcp.git",
+    "revision": "v1.10.1",
+    "license": "Apache-2.0",
+    "upstream_author": "Chrome DevTools Team"
+  },
+  "triggers": {
+    "intents": [
+      "browser automation",
+      "chrome devtools",
+      "dom inspection",
+      "css styling inspection",
+      "console debugging",
+      "web verification",
+      "e2e testing",
+      "ui snapshot"
+    ],
+    "keywords": [
+      "chrome",
+      "devtools",
+      "browser",
+      "dom",
+      "puppeteer",
+      "snapshot",
+      "screenshot",
+      "console",
+      "automation"
+    ],
+    "command_triggers": [
+      "/chrome-devtools"
+    ]
+  },
+  "capabilities": [
+    "browser_automation",
+    "dom_inspection",
+    "css_inspection",
+    "runtime_debugging",
+    "visual_verification"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 700,
+    "requires_network": true,
+    "requires_shell": true
+  },
+  "security": {
+    "risk_level": "medium",
+    "read_only": false,
+    "requires_approval": false
+  }
+}

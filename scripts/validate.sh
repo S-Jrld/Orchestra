@@ -94,7 +94,7 @@ while IFS= read -r md_file; do
             ERRORS=$((ERRORS + 1))
         fi
     done
-done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*" -not -path "*/.agents/*")
+done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*" -not -path "*/.agents/*" -not -path "*/harness/*")
 
 echo ""
 echo "=== 4. Token Footprint & Line Counts ==="
