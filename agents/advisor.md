@@ -7,6 +7,9 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
+  - action: write
+    resource: "*"
+    effect: deny
   - action: glob
     resource: "*"
     effect: deny

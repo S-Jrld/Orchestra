@@ -7,8 +7,32 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
+  - action: edit
+    resource: "tests/**"
+    effect: allow
+  - action: edit
+    resource: "test/**"
+    effect: allow
+  - action: edit
+    resource: "**/*.test.*"
+    effect: allow
+  - action: edit
+    resource: "**/*_test.*"
+    effect: allow
   - action: write
     resource: "*"
+    effect: deny
+  - action: write
+    resource: "tests/**"
+    effect: allow
+  - action: write
+    resource: "test/**"
+    effect: allow
+  - action: write
+    resource: "**/*.test.*"
+    effect: allow
+  - action: write
+    resource: "**/*_test.*"
     effect: allow
   - action: subagent
     resource: "*"

@@ -85,6 +85,29 @@ case "$TARGET" in
         done
         echo "✓ Installed Orchestra agent suite to $AGENTS_DIR"
 
+        # 2b. Install protocols, templates, and portable skills (referenced by AGENTS.md/ORCHESTRATOR.md)
+        safe_mkdir "$DEST_DIR/protocols"
+        safe_mkdir "$DEST_DIR/templates"
+        safe_mkdir "$DEST_DIR/skills"
+        for p_file in "$SCRIPT_DIR"/protocols/*.md; do
+            safe_copy "$p_file" "$DEST_DIR/protocols/"
+        done
+        for t_file in "$SCRIPT_DIR"/templates/*.md; do
+            safe_copy "$t_file" "$DEST_DIR/templates/"
+        done
+        for s_dir in "$SCRIPT_DIR"/skills/*; do
+            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                s_name=$(basename "$s_dir")
+                if [ "$DRY_RUN" = false ]; then
+                    rm -rf "$DEST_DIR/skills/$s_name"
+                    cp -r "$s_dir" "$DEST_DIR/skills/"
+                else
+                    echo "[DRY-RUN] copy skill $s_name -> $DEST_DIR/skills/"
+                fi
+            fi
+        done
+        echo "✓ Installed protocols/, templates/, and skills/ to $DEST_DIR"
+
         # 3. Demote legacy agents to mode: subagent to ensure clean UI
         if [ "$DRY_RUN" = false ]; then
             for legacy_agent in "$AGENTS_DIR"/worker.md "$AGENTS_DIR"/superpowers-orchestrator.md; do

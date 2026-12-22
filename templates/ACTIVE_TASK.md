@@ -7,7 +7,7 @@
 
 ## Classification
 - **Tier**: Tiny | Normal | Complex | Architectural
-- **Active Skill / Protocol**: [e.g. skills/superpowers.md]
+- **Active Skill / Protocol**: [e.g. skills/superpowers/SKILL.md]
 - **Activated Roles**: Analyst → Architect → Developer → Tester → Reviewer
 
 ## Scope & Target Files
