@@ -32,6 +32,7 @@ class MockAdapter(ClientAdapter):
             "supports_structured_output": True,
             "supports_plugins": True,
             "supports_usage_metrics": True,
+            "supports_choice_gate": True,
         }
 
     def validate_environment(self) -> Tuple[bool, List[str]]:

@@ -29,7 +29,7 @@
     },
     "status": {
       "type": "string",
-      "enum": ["pending", "running", "succeeded", "failed", "cancelled"]
+      "enum": ["pending", "running", "waiting_approval", "succeeded", "failed", "cancelled"]
     },
     "adapter": { "type": "string" },
     "model": { "type": "string" },
@@ -64,7 +64,9 @@
               "output_tokens": { "type": "integer" }
             }
           },
-          "error_message": { "type": "string" }
+          "error_message": { "type": "string" },
+          "selected_choice": { "type": "string" },
+          "custom_text": { "type": "string" }
         }
       }
     },

@@ -19,7 +19,7 @@ from orchestra.adapters.mock import MockAdapter
 from orchestra.adapters.opencode import OpenCodeAdapter
 from orchestra.budget.manager import BudgetManager
 from orchestra.budget.profiles import BudgetProfileManager
-from orchestra.models import RunStatus, Tier, WorkflowDefinition, WorkflowStep
+from orchestra.models import ChoiceGate, RunStatus, Tier, WorkflowDefinition, WorkflowStep
 from orchestra.registry import ManifestLoader, RoutingExplainer, SkillDiscovery, SkillResolver
 from orchestra.security.policy import SecurityPolicyEngine
 from orchestra.spec import SpecCompiler, SpecParser, SpecScaffold
@@ -385,6 +385,7 @@ class OrchestraCLI:
                     dependencies=s.get("dependencies", []),
                     target_files=s.get("target_files", []),
                     verification_command=s.get("verification_command"),
+                    choice_gate=ChoiceGate.from_dict(s["choice_gate"]) if s.get("choice_gate") else None,
                 )
                 for s in data["steps"]
             ]

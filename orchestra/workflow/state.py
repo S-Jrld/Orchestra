@@ -103,6 +103,8 @@ class RunStateManager:
                 retry_count=s.get("retry_count", 0),
                 token_usage=s.get("token_usage", {}),
                 error_message=s.get("error_message"),
+                selected_choice=s.get("selected_choice"),
+                custom_text=s.get("custom_text"),
             )
             for s in data["step_records"]
         ]
@@ -182,6 +184,46 @@ class RunStateManager:
             "step_updated",
             run_id,
             {"step_id": step_id, "status": status.value, "retry_count": updated_retry},
+        )
+
+    def mark_waiting(self, run_id: str) -> None:
+        run = self.load_run(run_id)
+        if not run:
+            return
+        run.status = RunStatus.WAITING_APPROVAL
+        run.completed_at = None
+        self.save_run(run)
+        self._append_audit("run_waiting_approval", run_id, {})
+
+    def mark_running(self, run_id: str) -> None:
+        run = self.load_run(run_id)
+        if not run:
+            return
+        run.status = RunStatus.RUNNING
+        run.completed_at = None
+        self.save_run(run)
+        self._append_audit("run_resumed", run_id, {})
+
+    def record_choice(
+        self,
+        run_id: str,
+        step_id: str,
+        selected_choice: Optional[str] = None,
+        custom_text: Optional[str] = None,
+    ) -> None:
+        run = self.load_run(run_id)
+        if not run:
+            return
+        for s in run.step_records:
+            if s.step_id == step_id:
+                s.selected_choice = selected_choice
+                s.custom_text = custom_text
+                break
+        self.save_run(run)
+        self._append_audit(
+            "choice_answered",
+            run_id,
+            {"step_id": step_id, "selected_choice": selected_choice, "custom_text": custom_text},
         )
 
     def complete_run(self, run_id: str, status: RunStatus) -> None:

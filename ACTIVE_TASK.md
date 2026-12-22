@@ -3,22 +3,24 @@
 > Current single-task truth. Overwrite when complete; keep under 30 lines.
 
 ## Goal
-Update Orchestra: fix stale skill paths, backport safe agent permissions, add missing orchestra manifest, reconcile local folder to git origin HEAD, sync installed OpenCode config.
+Plan Orchestra rebuild: integrate gstack + pstack (cursor/plugins) + mattpocock/skills + Karpathy LLM Wiki, add mid-task manual choice gates, add Codex + portable any-agent compatibility. Architectural tier, plan approval before code.
 
 ## Classification
-- **Tier**: Normal
-- **Active Protocols**: protocols/ENGINEERING_STANDARDS.md, protocols/TOKEN_ECONOMY.md
+- **Tier**: Architectural
+- **Active Protocols**: protocols/ENGINEERING_STANDARDS.md, protocols/SUBAGENT_DISPATCH.md
 
 ## Key Artifacts
-- Origin: `https://github.com/S-Jrld/Orchestra.git`, HEAD `95bdfb5da626002168f2bbdb17ea4ddbdefba969`
-- Session patches kept on HEAD: `agents/advisor.md`, `agents/orchestra.md`, `agents/tester.md`, `scripts/install.sh`, `scripts/validate.sh`, `templates/ACTIVE_TASK.md`
-- Added: `skills/orchestra/manifest.json`
-- Restored to HEAD (remote already canonical): `AGENTS.md`, `ORCHESTRATOR.md`, `protocols/TOKEN_ECONOMY.md`
-- Synced: `C:\Users\GPS Analyst\.config\opencode`
+- Current HEAD pushed: `f25996b164a9dc8cc9a40658753a502833b3dcca`
+- Adapters today: `orchestra/adapters/{opencode,antigravity,cursor,claude,mock}.py`; missing `codex`
+- Gate primitives today: `WAITING_APPROVAL`, `approval_gate`, `_save_checkpoint` (crash recovery only)
+- Workflows today: `workflows/{feature-tdd,pr-orchestration,spec-driven-development,deep-research,bloat-audit}.json`
 
 ## Checklist
-- [x] RED: installed link check `checked=31 broken=27`, exit 1
-- [x] Clone: real git clone at HEAD, submodule `vendor/ponytail` at `09c434ab73ca43761c5d8b0c5d341926c2fba710`
-- [x] Reconcile: 31 stale files + `prompt-translator` updated to HEAD; session patches reapplied on HEAD
-- [x] GREEN: source links `checked=187 broken=0`, installed links `checked=34 broken=0`
-- [ ] Python suite / `validate.sh` bash run: not run — no python/bash on PATH (exit 9009)
+- [x] Research 4 repos, verify current adapters/schemas/workflows on disk
+- [x] Draft plan: integration mapping, choice-gate design, compatibility tiers, phased DAG
+- [x] User approval of plan + ADR-0001 (`docs/adr-0001-rebuild-integration.md`)
+- [x] Phase 1: choice-gate contracts + engine pause/resume (5 mock tests green, suite 139 = baseline 134 + 5)
+- [ ] Phase 2: CLI `run answer` + host-native providers (OpenCode first)
+- [ ] Phase 3: Codex adapter + generated harness trees + Windows bin fix
+- [ ] Phase 4-6: pstack / gstack / mattpocock adoption with provenance
+- [ ] Phase 7-8: LLM Wiki ask-vault v2, full validation + release

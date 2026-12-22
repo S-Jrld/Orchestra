@@ -29,9 +29,46 @@ class StepStatus(str, Enum):
 class RunStatus(str, Enum):
     PENDING = "pending"
     RUNNING = "running"
+    WAITING_APPROVAL = "waiting_approval"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+@dataclass
+class ChoiceOption:
+    id: str
+    label: str
+    description: str = ""
+    recommended: bool = False
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ChoiceOption":
+        return cls(
+            id=str(data["id"]),
+            label=str(data["label"]),
+            description=str(data.get("description", "")),
+            recommended=bool(data.get("recommended", False)),
+        )
+
+
+@dataclass
+class ChoiceGate:
+    """Manual verification gate: pause before a step until the user picks an option."""
+
+    question: str
+    options: List[ChoiceOption]
+    allow_custom: bool = False
+    on_non_interactive: str = "fail"  # fail | recommended | first
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ChoiceGate":
+        return cls(
+            question=str(data["question"]),
+            options=[ChoiceOption.from_dict(o) for o in data["options"]],
+            allow_custom=bool(data.get("allow_custom", False)),
+            on_non_interactive=str(data.get("on_non_interactive", "fail")),
+        )
 
 
 @dataclass
@@ -91,6 +128,7 @@ class WorkflowStep:
     timeout_seconds: int = 180
     retry_limit: int = 2
     approval_gate: bool = False
+    choice_gate: Optional[ChoiceGate] = None
     budget_fraction: float = 1.0
     preconditions: List[str] = field(default_factory=list)
     postconditions: List[str] = field(default_factory=list)
@@ -176,6 +214,8 @@ class StepRunRecord:
     retry_count: int = 0
     token_usage: Dict[str, int] = field(default_factory=dict)
     error_message: Optional[str] = None
+    selected_choice: Optional[str] = None
+    custom_text: Optional[str] = None
 
 
 @dataclass

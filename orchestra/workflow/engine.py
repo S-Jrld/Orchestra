@@ -14,6 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from orchestra.adapters.base import ClientAdapter
 from orchestra.budget.manager import BudgetManager
 from orchestra.models import (
+    ChoiceGate,
     RunRecord,
     RunStatus,
     StepStatus,
@@ -40,6 +41,7 @@ class WorkflowEngine:
         budget_manager: BudgetManager,
         security_engine: SecurityPolicyEngine,
         max_workers: int = 4,
+        choice_provider: Optional[Callable[[ChoiceGate, WorkflowStep], Any]] = None,
     ):
         self.workflow = workflow
         self.adapter = adapter
@@ -47,6 +49,7 @@ class WorkflowEngine:
         self.budget_manager = budget_manager
         self.security_engine = security_engine
         self.max_workers = max(1, max_workers)
+        self.choice_provider = choice_provider
         self.scheduler = StepScheduler(workflow.steps, max_workers=self.max_workers)
         self.verifier = WorkflowVerifier()
         self.reconciliation_engine = ReconciliationEngine(getattr(state_manager, "root", Path(".")))
@@ -74,62 +77,189 @@ class WorkflowEngine:
         )
 
         completed_steps: Set[str] = set()
-        active_step_ids: Set[str] = set()
+        answered_gates: Dict[str, Tuple[Optional[str], Optional[str]]] = {}
         step_results: Dict[str, StructuredResult] = {}
-        active_futures: Dict[concurrent.futures.Future, WorkflowStep] = {}
 
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-                while len(completed_steps) < len(self.workflow.steps):
-                    # 1. Dispatch ready, non-conflicting steps up to max_workers
-                    ready_steps = self.scheduler.get_ready_steps(completed_steps, active_step_ids)
-                    for step in ready_steps:
-                        active_step_ids.add(step.id)
-                        fut = executor.submit(
-                            self._execute_step,
-                            actual_run_id,
-                            step,
-                            context_items,
-                            step_results,
-                        )
-                        active_futures[fut] = step
-
-                    if not active_futures:
-                        remaining = [s.id for s in self.workflow.steps if s.id not in completed_steps]
-                        raise RuntimeError(f"Workflow deadlocked: unable to schedule remaining steps: {remaining}")
-
-                    # 2. Wait for at least one future to complete
-                    done, _ = concurrent.futures.wait(
-                        active_futures.keys(),
-                        return_when=concurrent.futures.FIRST_COMPLETED,
-                    )
-
-                    for fut in done:
-                        step = active_futures.pop(fut)
-                        active_step_ids.discard(step.id)
-                        exc = fut.exception()
-                        if exc is not None:
-                            # Cancel remaining uncompleted steps
-                            self._cancel_remaining_steps(actual_run_id, completed_steps, active_step_ids)
-                            raise exc
-                        completed_steps.add(step.id)
-
-            # Reconcile all results deterministically
-            deps_map = {s.id: s.dependencies for s in self.workflow.steps}
-            merged = self.reconciliation_engine.merge_results(
-                list(step_results.values()),
-                step_dependencies=deps_map,
-            )
-
-            # Evaluate final acceptance criteria
-            self._evaluate_final_acceptance(actual_run_id, step_results)
-            self.state_manager.complete_run(actual_run_id, RunStatus.SUCCEEDED)
-
-        except Exception as e:
+            outcome = self._run_loop(actual_run_id, completed_steps, answered_gates, step_results, context_items)
+            if outcome == "waiting":
+                return self.state_manager.load_run(actual_run_id)
+            self._finalize_run(actual_run_id, step_results)
+        except Exception:
             self.state_manager.complete_run(actual_run_id, RunStatus.FAILED)
             raise
 
         return self.state_manager.load_run(actual_run_id)
+
+    def resume(
+        self,
+        run_id: str,
+        choice_answers: Optional[Dict[str, Any]] = None,
+        context_items: Optional[Dict[str, str]] = None,
+    ) -> RunRecord:
+        """Resume a run paused at a choice gate, applying the given answers."""
+        record = self.state_manager.load_run(run_id)
+        if not record:
+            raise ValueError(f"Unknown run_id: {run_id}")
+        if record.status in (RunStatus.SUCCEEDED, RunStatus.FAILED, RunStatus.CANCELLED):
+            raise ValueError(f"Cannot resume run '{run_id}' in terminal status '{record.status.value}'")
+
+        gates = {s.id: s.choice_gate for s in self.workflow.steps if s.choice_gate is not None}
+        answered: Dict[str, Tuple[Optional[str], Optional[str]]] = {}
+        for s in record.step_records:
+            if s.step_id in gates and (s.selected_choice or s.custom_text):
+                answered[s.step_id] = (s.selected_choice, s.custom_text)
+        for step_id, raw in (choice_answers or {}).items():
+            if step_id not in gates:
+                raise ValueError(f"Step '{step_id}' has no choice gate in workflow '{self.workflow.id}'")
+            resolution = self._validate_choice(gates[step_id], raw)
+            self.state_manager.record_choice(run_id, step_id, resolution[0], resolution[1])
+            answered[step_id] = resolution
+
+        completed = {s.step_id for s in record.step_records if s.status == StepStatus.SUCCEEDED}
+        step_results = self._load_checkpoint_results(run_id, completed)
+        self.state_manager.mark_running(run_id)
+        try:
+            outcome = self._run_loop(run_id, completed, answered, step_results, context_items)
+            if outcome == "waiting":
+                return self.state_manager.load_run(run_id)
+            self._finalize_run(run_id, step_results)
+        except Exception:
+            self.state_manager.complete_run(run_id, RunStatus.FAILED)
+            raise
+        return self.state_manager.load_run(run_id)
+
+    def _finalize_run(self, run_id: str, step_results: Dict[str, StructuredResult]) -> None:
+        deps_map = {s.id: s.dependencies for s in self.workflow.steps}
+        self.reconciliation_engine.merge_results(list(step_results.values()), step_dependencies=deps_map)
+        self._evaluate_final_acceptance(run_id, step_results)
+        self.state_manager.complete_run(run_id, RunStatus.SUCCEEDED)
+
+    def _run_loop(
+        self,
+        run_id: str,
+        completed_steps: Set[str],
+        answered_gates: Dict[str, Tuple[Optional[str], Optional[str]]],
+        step_results: Dict[str, StructuredResult],
+        context_items: Optional[Dict[str, str]],
+    ) -> str:
+        active_step_ids: Set[str] = set()
+        active_futures: Dict[concurrent.futures.Future, WorkflowStep] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+            while len(completed_steps) < len(self.workflow.steps):
+                ready_steps = self.scheduler.get_ready_steps(completed_steps, active_step_ids)
+                for step in ready_steps:
+                    choice_answer = answered_gates.get(step.id)
+                    if step.choice_gate is not None and step.id not in answered_gates:
+                        resolution = self._resolve_choice_gate(run_id, step)
+                        if resolution is None:
+                            return "waiting"
+                        answered_gates[step.id] = resolution
+                        choice_answer = resolution
+                    active_step_ids.add(step.id)
+                    fut = executor.submit(
+                        self._execute_step,
+                        run_id,
+                        step,
+                        context_items,
+                        step_results,
+                        choice_answer,
+                    )
+                    active_futures[fut] = step
+
+                if not active_futures:
+                    remaining = [s.id for s in self.workflow.steps if s.id not in completed_steps]
+                    raise RuntimeError(f"Workflow deadlocked: unable to schedule remaining steps: {remaining}")
+
+                done, _ = concurrent.futures.wait(
+                    active_futures.keys(),
+                    return_when=concurrent.futures.FIRST_COMPLETED,
+                )
+
+                for fut in done:
+                    step = active_futures.pop(fut)
+                    active_step_ids.discard(step.id)
+                    exc = fut.exception()
+                    if exc is not None:
+                        self._cancel_remaining_steps(run_id, completed_steps, active_step_ids)
+                        raise exc
+                    completed_steps.add(step.id)
+        return "done"
+
+    def _validate_choice(
+        self, gate: ChoiceGate, raw: Any
+    ) -> Tuple[Optional[str], Optional[str]]:
+        if not gate.options:
+            raise ValueError("Choice gate has no options")
+        option_ids = [o.id for o in gate.options]
+        if isinstance(raw, dict):
+            choice_id = raw.get("choice_id")
+            custom_text = raw.get("custom_text")
+            if choice_id is not None:
+                if str(choice_id) not in option_ids:
+                    raise ValueError(f"Invalid choice '{choice_id}' for gate '{gate.question}': expected one of {option_ids}")
+                return (str(choice_id), custom_text)
+            if custom_text and gate.allow_custom:
+                return (None, str(custom_text))
+            raise ValueError(f"Invalid choice answer for gate '{gate.question}': {raw!r}")
+        answer = str(raw)
+        if answer in option_ids:
+            return (answer, None)
+        if gate.allow_custom:
+            return (None, answer)
+        raise ValueError(f"Invalid choice '{answer}' for gate '{gate.question}': expected one of {option_ids}")
+
+    def _resolve_choice_gate(
+        self, run_id: str, step: WorkflowStep
+    ) -> Optional[Tuple[Optional[str], Optional[str]]]:
+        gate = step.choice_gate
+        assert gate is not None
+        if self.choice_provider is not None:
+            resolution = self._validate_choice(gate, self.choice_provider(gate, step))
+        elif gate.on_non_interactive == "recommended":
+            picked = next((o for o in gate.options if o.recommended), gate.options[0] if gate.options else None)
+            if picked is None:
+                raise ValueError("Choice gate has no options")
+            resolution = (picked.id, None)
+        elif gate.on_non_interactive == "first":
+            if not gate.options:
+                raise ValueError("Choice gate has no options")
+            resolution = (gate.options[0].id, None)
+        else:
+            self._save_choice_gate(run_id, step)
+            with self._lock:
+                self.state_manager.update_step(run_id, step.id, StepStatus.WAITING_APPROVAL)
+            self.state_manager.mark_waiting(run_id)
+            return None
+        self.state_manager.record_choice(run_id, step.id, resolution[0], resolution[1])
+        return resolution
+
+    def _save_choice_gate(self, run_id: str, step: WorkflowStep) -> None:
+        workspace_root = getattr(self.state_manager, "root", Path("."))
+        checkpoint_dir = Path(workspace_root) / ".orchestra" / "runs" / run_id / "checkpoints"
+        try:
+            checkpoint_dir.mkdir(parents=True, exist_ok=True)
+            data = {"run_id": run_id, "step_id": step.id, "gate": asdict(step.choice_gate)}
+            (checkpoint_dir / f"{step.id}_choice_gate.json").write_text(
+                json.dumps(data, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
+
+    def _load_checkpoint_results(
+        self, run_id: str, completed_steps: Set[str]
+    ) -> Dict[str, StructuredResult]:
+        results: Dict[str, StructuredResult] = {}
+        workspace_root = getattr(self.state_manager, "root", Path("."))
+        checkpoint_dir = Path(workspace_root) / ".orchestra" / "runs" / run_id / "checkpoints"
+        for step_id in completed_steps:
+            chk_file = checkpoint_dir / f"{step_id}.json"
+            if chk_file.is_file():
+                try:
+                    results[step_id] = StructuredResult(**json.loads(chk_file.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+        return results
 
     def _cancel_remaining_steps(
         self,
@@ -151,6 +281,7 @@ class WorkflowEngine:
         step: WorkflowStep,
         context_items: Optional[Dict[str, str]],
         step_results: Dict[str, StructuredResult],
+        choice_answer: Optional[Tuple[Optional[str], Optional[str]]] = None,
     ) -> None:
         with self._lock:
             self.state_manager.update_step(run_id, step.id, StepStatus.RUNNING)
@@ -177,6 +308,11 @@ class WorkflowEngine:
             selected_skills=step.required_skills,
             input_artifacts={k: v for k, v in (context_items or {}).items()},
         )
+        if choice_answer is not None:
+            if choice_answer[0] is not None:
+                contract.input_artifacts["selected_choice"] = choice_answer[0]
+            if choice_answer[1] is not None:
+                contract.input_artifacts["custom_text"] = choice_answer[1]
 
         # 4. Invoke step via adapter with closed-loop automated remediation
         retries = 0
