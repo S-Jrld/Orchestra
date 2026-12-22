@@ -24,7 +24,7 @@ from orchestra.models import (
     WorkflowStep,
 )
 from orchestra.reconciliation.engine import ReconciliationEngine
-from orchestra.security.policy import SecurityPolicyEngine
+from orchestra.security.policy import SecurityPolicyEngine, SecurityViolationError
 from orchestra.workflow.scheduler import StepScheduler
 from orchestra.workflow.state import RunStateManager
 from orchestra.workflow.verifier import WorkflowVerifier
@@ -293,6 +293,15 @@ class WorkflowEngine:
         # 2. Security checks on target files
         for target_file in step.target_files:
             self.security_engine.validate_file_access(target_file, action="write")
+
+        # 2b. Destructive-command guard (gstack parity): hard-block before any retry loop.
+        if step.verification_command:
+            guard_action, guard_reason = self.security_engine.guard_decision(step.verification_command)
+            if guard_action == "block":
+                message = f"Hard-blocked destructive verification command '{step.verification_command}': {guard_reason}"
+                with self._lock:
+                    self.state_manager.update_step(run_id, step.id, StepStatus.FAILED, error_message=message)
+                raise SecurityViolationError(message)
 
         # 3. Create initial task contract
         contract = TaskContract(

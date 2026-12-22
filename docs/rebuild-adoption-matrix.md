@@ -4,9 +4,9 @@ Source of truth for Phase 0 dedupe. Dispositions: **port** (adopt as Orchestra s
 
 | Upstream | Mechanism / skill | Orchestra home | Disposition |
 |---|---|---|---|
-| gstack (`garrytan/gstack` MIT) | `/review` panel + planted-bug evals, delete-if-loses | `review-panel` workflow + eval harness | port |
-| gstack | destructive-command guard | pre-tool guard in adapters + security policy | port |
-| gstack | `/qa` browser QA, `/gstack-ship` evidence PR | extend `chrome_devtools` skill + PR synthesizer | port |
+| gstack (`garrytan/gstack` MIT) | `/review` panel + planted-bug evals, delete-if-loses | `review-panel` workflow + eval harness | ported Phase 5 (mechanism) |
+| gstack | destructive-command guard | `guard_decision` in security policy + engine hard-block | ported Phase 5 (mechanism) |
+| gstack | `/qa` browser QA, `/gstack-ship` evidence PR | `chrome_devtools` evidence + `build_evidence_report` | ported Phase 5 (mechanism) |
 | gstack | `/office-hours` pushback, plan-*-review roles | advisor/researcher gates | port (as choice-gate triggers) |
 | gstack | context-save / context-restore | run checkpoint + session resume | port |
 | gstack | ship/train eval methodology | `tests/benchmarks/` extension | port |

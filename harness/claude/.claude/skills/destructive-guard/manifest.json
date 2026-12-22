@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "id": "destructive-guard",
+  "name": "Destructive Command Guard",
+  "version": "1.113.1",
+  "kind": "task-leaf",
+  "summary": "Three-verdict guard (block/ask/allow) evaluated before shell commands execute, preventing destructive operations from running unattended.",
+  "source": {
+    "repo": "https://github.com/garrytan/gstack",
+    "revision": "fab7520ebf22c2d5fac7dbe51363b72f4098b49c",
+    "license": "MIT",
+    "upstream_author": "Garry Tan"
+  },
+  "triggers": {
+    "intents": [
+      "destructive command guard",
+      "block dangerous commands",
+      "before running shell commands"
+    ],
+    "keywords": [
+      "destructive-guard",
+      "guard",
+      "rm -rf",
+      "force push",
+      "hard block"
+    ],
+    "command_triggers": [
+      "/destructive-guard"
+    ]
+  },
+  "capabilities": [
+    "command_guard",
+    "destructive_blocking",
+    "approval_gating"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 650,
+    "requires_network": false,
+    "requires_shell": true
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": true
+  }
+}

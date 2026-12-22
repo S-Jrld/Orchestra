@@ -132,6 +132,8 @@ For project decisions, architecture rationale, prior discussions, debugging hist
 | **System diagrams & C4 models** | [archify](skills/archify/SKILL.md) | Normal | Mermaid / SVG diagram validated & rendered |
 | **Performance, bundle, latency fix** | [addy_osmani](skills/addy_osmani/SKILL.md) | Normal–Complex | Metrics measured before AND after; no speculative cache |
 | **Browser automation, DOM/CSS debug** | [chrome_devtools](skills/chrome_devtools/SKILL.md) | Normal | Clean console, verified DOM snapshot / screenshot |
+| **Panel review, ship gate** | [review-panel](skills/review-panel/SKILL.md) | Normal–Complex | Consensus verdict, evidence report published via choice gate |
+| **Destructive command check** | [destructive-guard](skills/destructive-guard/SKILL.md) | Normal | Verdict allow/ask/block issued before execution |
 | **Prose editing, remove AI tells** | [humanizer](skills/humanizer/SKILL.md) | Normal | AI patterns stripped, factual substance preserved |
 | **Modern web standards, HTML/CSS/DOM** | [modern_web_guidance](skills/modern_web_guidance/SKILL.md) | Normal | Baseline compliance verified, citation reported |
 | **Minimal code, anti-bloat, YAGNI** | [ponytail](skills/ponytail/SKILL.md) | Ambient / Normal | Smallest diff; `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` |

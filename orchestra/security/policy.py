@@ -43,11 +43,31 @@ class SecurityPolicyEngine:
         r"\bgit\s+reset\s+--hard\b",
         r"\bgit\s+clean\s+.*-[a-zA-Z]*f\b",
         r"\bgit\s+push\s+.*--force\b",
+        r"\bgit\s+checkout\s+--\b",
+        r"\bgit\s+restore\b.*(--staged|--source)",
         r"\b(chmod|chown)\b",
         r"\b(python[0-9.]*\s+(-m\s+)?pip|pip|pip3|npm|yarn|pnpm|cargo|go)\s+install\b",
         r"\b(curl|wget|nc|ncat|netcat|ssh|scp|socat|telnet|ftp)\b",
         r"\|\s*(ba|z)?sh\b",
         r">\s*/",
+        # Windows destructive commands (gstack guard parity)
+        r"remove-item\b.*(-recurse|-force)",
+        r"\bdel\s+/",
+        r"\brmdir\s+/s\b",
+        r"\berase\s+/",
+    ]
+
+    # Irreversible disk/database destruction: hard-blocked by guard, never ask-only.
+    HARD_BLOCK_PATTERNS = [
+        r"\bmkfs\b",
+        r"\bdd\b\s",
+        r"\bshred\b",
+        r"\bwipefs\b",
+        r"\bblkdiscard\b",
+        r"^\s*format\s+[a-z]:",
+        r"\bdiskpart\b",
+        r"drop\s+(database|table|schema)\b",
+        r"\btruncate\s+table\b",
     ]
 
     SAFE_COMMAND_PREFIXES = (
@@ -105,9 +125,23 @@ class SecurityPolicyEngine:
             return PermissionRing.RING_2_APPROVAL_REQUIRED
         return PermissionRing.RING_2_APPROVAL_REQUIRED
 
+    def guard_decision(self, command: str) -> tuple[str, str]:
+        """gstack-style verdict: allow | ask (Ring 2 approval) | block (hard-blocked)."""
+        cmd_clean = command.strip()
+        for pattern in self.HARD_BLOCK_PATTERNS:
+            if re.search(pattern, cmd_clean, re.IGNORECASE):
+                return ("block", f"hard-blocked destructive pattern: {pattern}")
+        for pattern in self.DESTRUCTIVE_COMMAND_PATTERNS:
+            if re.search(pattern, cmd_clean, re.IGNORECASE):
+                return ("ask", f"destructive pattern requires approval: {pattern}")
+        for prefix in self.SAFE_COMMAND_PREFIXES:
+            if cmd_clean == prefix or cmd_clean.startswith(prefix + " ") or cmd_clean.startswith(prefix + "/"):
+                return ("allow", f"safe prefix: {prefix}")
+        return ("ask", "command not on safe allowlist")
+
     def classify_command(self, command: str) -> PermissionRing:
         cmd_clean = command.strip()
-        for pattern in self.DESTRUCTIVE_COMMAND_PATTERNS:
+        for pattern in self.HARD_BLOCK_PATTERNS + self.DESTRUCTIVE_COMMAND_PATTERNS:
             if re.search(pattern, cmd_clean, re.IGNORECASE):
                 return PermissionRing.RING_2_APPROVAL_REQUIRED
 

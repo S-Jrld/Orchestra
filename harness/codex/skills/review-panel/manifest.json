@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "id": "review-panel",
+  "name": "Review Panel",
+  "version": "1.113.1",
+  "kind": "task-leaf",
+  "summary": "Multi-reviewer panel over a diff with consensus blockers, judge step, planted-bug eval harness, and ship evidence reports.",
+  "source": {
+    "repo": "https://github.com/garrytan/gstack",
+    "revision": "fab7520ebf22c2d5fac7dbe51363b72f4098b49c",
+    "license": "MIT",
+    "upstream_author": "Garry Tan"
+  },
+  "triggers": {
+    "intents": [
+      "review panel",
+      "multi reviewer PR review",
+      "ship gate review"
+    ],
+    "keywords": [
+      "review-panel",
+      "panel review",
+      "consensus findings",
+      "ship evidence"
+    ],
+    "command_triggers": [
+      "/review-panel"
+    ]
+  },
+  "capabilities": [
+    "panel_review",
+    "consensus_verdict",
+    "review_eval"
+  ],
+  "dependencies": [
+    "destructive-guard",
+    "chrome_devtools"
+  ],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 750,
+    "requires_network": false,
+    "requires_shell": true
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

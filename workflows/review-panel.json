@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "id": "review-panel",
+  "version": "1.0.0",
+  "name": "Review Panel Workflow",
+  "description": "gstack-style multi-reviewer panel: parallel correctness/security/scope reviews, consensus judge, choice-gated evidence publish.",
+  "tier": "Normal",
+  "budget_profile": "Normal",
+  "steps": [
+    {
+      "id": "ingest_context",
+      "name": "Ingest diff, changed files, and conventions",
+      "agent_role": "researcher",
+      "dependencies": [],
+      "required_skills": ["review-panel"]
+    },
+    {
+      "id": "review_correctness",
+      "name": "Correctness review pass",
+      "agent_role": "reviewer",
+      "dependencies": ["ingest_context"],
+      "required_skills": ["review-panel"]
+    },
+    {
+      "id": "review_security",
+      "name": "Security and secrets review pass",
+      "agent_role": "reviewer",
+      "dependencies": ["ingest_context"],
+      "required_skills": ["review-panel", "destructive-guard"]
+    },
+    {
+      "id": "review_scope",
+      "name": "Scope creep and bloat review pass",
+      "agent_role": "reviewer",
+      "dependencies": ["ingest_context"],
+      "required_skills": ["review-panel"]
+    },
+    {
+      "id": "panel_judge",
+      "name": "Merge findings, apply consensus verdict",
+      "agent_role": "orchestra",
+      "dependencies": ["review_correctness", "review_security", "review_scope"],
+      "required_skills": ["review-panel"]
+    },
+    {
+      "id": "synthesize_evidence",
+      "name": "Publish evidence report",
+      "agent_role": "orchestra",
+      "dependencies": ["panel_judge"],
+      "required_skills": ["review-panel"],
+      "choice_gate": {
+        "question": "Panel verdict computed. Publish the evidence report?",
+        "options": [
+          {"id": "1", "label": "Publish report", "description": "Write evidence report with verdict, findings, and verification evidence"},
+          {"id": "2", "label": "Request changes first", "description": "Hold publish and revise the diff before reporting"}
+        ],
+        "allow_custom": true,
+        "on_non_interactive": "fail"
+      }
+    }
+  ],
+  "acceptance_criteria": [
+    "Three independent reviewer passes completed without shared context",
+    "Findings merged with consensus marking; only consensus bug/security findings block",
+    "Evidence report published only after choice-gate confirmation"
+  ]
+}
