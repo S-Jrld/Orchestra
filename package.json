@@ -5,6 +5,9 @@
   "bin": {
     "orchestra": "./bin/orchestra.js"
   },
+  "scripts": {
+    "test": "node --test plugins/handoff/plugin.test.mjs"
+  },
   "files": [
     "AGENTS.md",
     "ORCHESTRATOR.md",

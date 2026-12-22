@@ -155,6 +155,14 @@ class OrchestraCLI:
         run_subs.add_parser("reindex", parents=[base_parser], help="Rebuild SQLite analytics index from on-disk runs")
 
         # adapters
+        # context handoff (Phase 2: write + verified resume)
+        ho_p = subparsers.add_parser("handoff", parents=[base_parser], help="Write a context handoff from ACTIVE_TASK.md state")
+        ho_p.add_argument("--slug", help="Task slug override")
+        ho_p.add_argument("--task", help="Task goal override")
+        res_p = subparsers.add_parser("resume", parents=[base_parser], help="Verify and resume from a handoff file")
+        res_p.add_argument("path", help="Path to handoff .md file")
+        res_p.add_argument("--context", action="store_true", help="Print assembled resume context prompt")
+
         adap_parser = subparsers.add_parser("adapters", parents=[base_parser], help="Adapter operations")
         adap_subs = adap_parser.add_subparsers(dest="adap_action")
 
@@ -1132,6 +1140,82 @@ class OrchestraCLI:
             for r in runs[:15]:
                 status_icon = "✓" if r.get("status") == "succeeded" else "✗"
                 print(f"  {status_icon} [{r.get('status')}] {r.get('run_id')} ({r.get('workflow_id')}) - tokens: {r.get('total_tokens', 0)}")
+        return 0
+
+    def cmd_handoff(self, args: argparse.Namespace) -> int:
+        from orchestra.context.handoff import write_handoff
+
+        try:
+            path = write_handoff(
+                self.workspace_root,
+                slug=getattr(args, "slug", None),
+                task_goal=getattr(args, "task", None),
+            )
+        except Exception as exc:
+            print(f"Handoff failed: {exc}")
+            return 1
+        sidecar = path.with_suffix(".json")
+        if getattr(args, "json", False):
+            self._output({"handoff": str(path), "sidecar": str(sidecar)}, args)
+        else:
+            print(f"✓ Handoff written: {path}")
+            print(f"✓ Sidecar: {sidecar}")
+            print(f"Resume with: orchestra resume {path}")
+        return 0
+
+    def cmd_resume(self, args: argparse.Namespace) -> int:
+        from orchestra.context.handoff import (
+            HandoffError,
+            build_resume_context,
+            load_handoff,
+            resolve_chain,
+            validate_handoff,
+            verify_against_disk,
+        )
+
+        target = Path(args.path)
+        if not target.is_absolute():
+            target = self.workspace_root / target
+        try:
+            handoff = load_handoff(target)
+        except (OSError, HandoffError) as exc:
+            print(f"Resume failed (invalid handoff): {exc}")
+            return 2
+        errors = validate_handoff(handoff)
+        if errors:
+            for e in errors:
+                print(f"✗ {e}")
+            return 2
+        try:
+            chain = resolve_chain(handoff)
+        except HandoffError as exc:
+            print(f"Resume failed (broken chain): {exc}")
+            return 2
+        report = verify_against_disk(handoff, self.workspace_root)
+        payload = {
+            "handoff": str(handoff.path),
+            "task": handoff.meta.get("task"),
+            "chain_depth": len(chain) - 1,
+            "branch": report.branch,
+            "head": report.head,
+            "verified": report.ok,
+            "issues": report.issues,
+        }
+        if getattr(args, "json", False):
+            self._output(payload, args)
+        else:
+            print(f"Handoff: {handoff.path}")
+            print(f"Task: {payload['task']} (chain depth {payload['chain_depth']})")
+            print(f"Branch: {report.branch}  HEAD: {report.head}")
+            if report.ok:
+                print("✓ Disk verification passed — safe to resume from Next Step")
+            else:
+                for issue in report.issues:
+                    print(f"✗ {issue}")
+        if not report.ok:
+            return 1
+        if getattr(args, "context", False):
+            print(build_resume_context(handoff, self.workspace_root).assemble_prompt())
         return 0
 
     def cmd_context(self, args: argparse.Namespace) -> int:

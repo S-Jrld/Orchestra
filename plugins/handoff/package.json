@@ -1,0 +1,8 @@
+{
+  "name": "orchestra-handoff-plugin",
+  "version": "0.1.0",
+  "description": "Orchestra context handoff for OpenCode — occupancy tiers, manual word trigger, compaction guard",
+  "type": "module",
+  "main": "plugin.js",
+  "private": true
+}

@@ -16,6 +16,11 @@ REQUIRED_FILES=(
     "protocols/TOKEN_ECONOMY.md"
     "protocols/ENGINEERING_STANDARDS.md"
     "protocols/SUBAGENT_DISPATCH.md"
+    "protocols/CONTEXT_HANDOFF.md"
+    "templates/HANDOFF.md"
+    "schemas/handoff-record.json"
+    "plugins/handoff/plugin.js"
+    "plugins/handoff/package.json"
     "skills/caveman/SKILL.md"
     "skills/superpowers/SKILL.md"
     "skills/impeccable/SKILL.md"
@@ -107,6 +112,35 @@ for check_file in "AGENTS.md" "ORCHESTRATOR.md"; do
         echo "  ⚠️ Warning: $check_file exceeds 90 lines target ($lines lines)"
     fi
 done
+
+echo ""
+echo "=== 5. Validating Context Handoff Artifacts ==="
+if python3 -m json.tool "$ROOT_DIR/schemas/handoff-record.json" >/dev/null 2>&1; then
+    echo "✓ schemas/handoff-record.json is valid JSON"
+else
+    echo "❌ schemas/handoff-record.json is not valid JSON"
+    ERRORS=$((ERRORS + 1))
+fi
+for ptr_file in "ORCHESTRATOR.md" "protocols/TOKEN_ECONOMY.md"; do
+    if grep -q "CONTEXT_HANDOFF" "$ROOT_DIR/$ptr_file"; then
+        echo "✓ $ptr_file links CONTEXT_HANDOFF protocol"
+    else
+        echo "❌ $ptr_file does not link CONTEXT_HANDOFF protocol"
+        ERRORS=$((ERRORS + 1))
+    fi
+done
+if grep -q 'word `handoff`' "$ROOT_DIR/AGENTS.md"; then
+    echo "✓ AGENTS.md stop rule references standalone handoff word"
+else
+    echo "❌ AGENTS.md stop rule missing handoff reference"
+    ERRORS=$((ERRORS + 1))
+fi
+if grep -q "plugins/handoff/plugin.js" "$ROOT_DIR/scripts/install.sh"; then
+    echo "✓ scripts/install.sh distributes handoff plugin"
+else
+    echo "❌ scripts/install.sh does not distribute handoff plugin"
+    ERRORS=$((ERRORS + 1))
+fi
 
 echo ""
 if [ "$ERRORS" -eq 0 ]; then

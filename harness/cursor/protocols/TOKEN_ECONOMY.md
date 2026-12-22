@@ -36,4 +36,4 @@ Never preload broad documentation, full skill packs, or entire codebases into sy
 ## 4. Externalized State & Decision Trails
 
 - **Standard Multi-Turn State ([ACTIVE_TASK.md](../templates/ACTIVE_TASK.md))**: Keep active checklist/state strictly `< 30` lines (overwrite completed items; never accumulate narrative prose).
-- **Complex / Overnight Decision Trail (`decisions.tsv`)**: For `Complex`, `Architectural`, or autonomous/overnight runs, log one append-only TSV row per milestone (`ts	phase	decision	why	evidence	result`) in `.audit/<task-slug>.tsv` or `decisions.tsv`. Run a fresh cross-model audit of the trail against real evidence before final handoff.
+- **Complex / Overnight Decision Trail (`decisions.tsv`)**: For `Complex`, `Architectural`, or autonomous/overnight runs, log one append-only TSV row per milestone (`ts	phase	decision	why	evidence	result`) in `.audit/<task-slug>.tsv` or `decisions.tsv`. Run a fresh cross-model audit of the trail against real evidence before final handoff. Session-boundary transfer at token thresholds (55/70/82%), on standalone word `handoff`, and verified resume: [CONTEXT_HANDOFF](CONTEXT_HANDOFF.md).

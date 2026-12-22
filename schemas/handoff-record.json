@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orchestra.dev/schemas/handoff-record.json",
+  "title": "OrchestraHandoffRecord",
+  "description": "Sidecar record for a context handoff artifact (see templates/HANDOFF.md and protocols/CONTEXT_HANDOFF.md).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "task",
+    "branch",
+    "head",
+    "trigger_tier",
+    "model",
+    "occupancy_pct",
+    "chain_depth",
+    "created_at",
+    "exit_predicate",
+    "next_step"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "task": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent_handoff": {
+      "type": ["string", "null"]
+    },
+    "chain_depth": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "head": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trigger_tier": {
+      "type": "string",
+      "enum": ["advisory", "soft", "hard", "emergency", "manual"]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occupancy_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "dirty_snapshot_sha": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "supersedes": {
+      "type": ["string", "null"]
+    },
+    "exit_predicate": {
+      "type": "string",
+      "minLength": 5
+    },
+    "next_step": {
+      "type": "string",
+      "minLength": 5
+    },
+    "files_touched": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -79,6 +79,7 @@ Turn conclusion: Note what was skipped and any operational ceilings or risks.
 - Stop loading when files, behavior change, and checks are statable; stop coding when tier gates pass.
 - Long/autonomous runs require a falsifiable pass/fail exit predicate (`done means ...`, never wall-clock time); never relax it on plateau.
 - On manual pause or exhausted retries, write a resumable checkpoint (done, branch/files, next command) before stopping.
+- At 55/70/82% context occupancy, or on standalone word `handoff`, write full handoff per [CONTEXT_HANDOFF](protocols/CONTEXT_HANDOFF.md) before stopping; never let vendor compaction become memory.
 
 ## Knowledge & Vault Navigation (`ask-vault`)
 For project decisions, architecture rationale, prior discussions, debugging history, MOC lookup, or note navigation: run `./ask-vault "<question>"` or `./ask-vault find "<topic>"` FIRST before reading files or declaring lack of context.

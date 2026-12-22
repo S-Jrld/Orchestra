@@ -31,3 +31,7 @@ When transitioning stages (e.g. from Exploration to Implementation), unload or r
 ## Deterministic Caching
 - Intermediate parsing results, manifests, and file digests are cached in `.orchestra/` using SHA-256 fingerprints.
 - Any change to source files automatically invalidates stale entries.
+
+## Context Handoff Thresholds (Phase 3 calibration)
+
+Transfer tiers ([`CONTEXT_HANDOFF`](../protocols/CONTEXT_HANDOFF.md)): advisory 55%, soft 70%, hard 82% of model window, each also capped in absolute tokens (300k / 450k / 600k) so large windows trigger before accumulated-token degradation dominates. Manual word `handoff` overrides at any occupancy. Evidence (2026-12-22, [`ADR-0002`](adr-0002-context-handoff.md)): 1M-window pilot fired advisory/soft/hard at 320k/500k/650k via caps; 3 chained handoffs verified-resumed; drift correctly rejected. Status: confirmed provisionally — the ledger (`.orchestra/handoffs/ledger.jsonl`) keeps accumulating from live sessions for ongoing per-model tuning via `ledger_summary`.

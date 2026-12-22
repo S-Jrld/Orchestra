@@ -28,6 +28,7 @@ specs/
 .orchestra/reviews/*.md
 .orchestra/reports/*.md
 .orchestra/escalations/*.md
+.orchestra/handoffs/
 .orchestra/cache/
 .orchestra/audit.jsonl
 .orchestra/*.db

@@ -43,6 +43,7 @@
 | **Modern web standards, HTML/CSS/DOM** | [modern_web_guidance](skills/modern_web_guidance/SKILL.md) | Normal | Baseline compliance verified, citation reported |
 | **Minimal code, anti-bloat, YAGNI** | [ponytail](skills/ponytail/SKILL.md) | Ambient / Normal | Smallest diff; `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt` |
 | **Subagents, parallel fan-out, swarms** | [SUBAGENT_DISPATCH](protocols/SUBAGENT_DISPATCH.md) | Complex | Pilot verified, scoped briefs confirmed, threat reviewed |
+| **Context near limit, handoff, resume session** | [CONTEXT_HANDOFF](protocols/CONTEXT_HANDOFF.md) | Normal | Handoff written at/before 82% occupancy or on word `handoff`; resume disk-verified |
 | **Subsystem, framework, store change** | [ENGINEERING_STANDARDS](protocols/ENGINEERING_STANDARDS.md) | Architectural | ADR approved in `DECISIONS.md` before coding |
 
 ---

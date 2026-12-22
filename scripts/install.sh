@@ -108,6 +108,15 @@ case "$TARGET" in
         done
         echo "✓ Installed protocols/, templates/, and skills/ to $DEST_DIR"
 
+        # 2c. Context handoff artifacts (schema + plugin). Registration in
+        # opencode.jsonc "plugin" list remains a user-config step.
+        safe_mkdir "$DEST_DIR/schemas"
+        safe_mkdir "$DEST_DIR/plugins/handoff"
+        safe_copy "$SCRIPT_DIR/schemas/handoff-record.json" "$DEST_DIR/schemas/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/plugin.js" "$DEST_DIR/plugins/handoff/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/package.json" "$DEST_DIR/plugins/handoff/"
+        echo "✓ Installed handoff schema + plugin to $DEST_DIR"
+
         # 3. Demote legacy agents to mode: subagent to ensure clean UI
         if [ "$DRY_RUN" = false ]; then
             for legacy_agent in "$AGENTS_DIR"/worker.md "$AGENTS_DIR"/superpowers-orchestrator.md; do
@@ -174,6 +183,8 @@ case "$TARGET" in
         safe_mkdir "$PROJ_DIR/protocols"
         safe_mkdir "$PROJ_DIR/templates"
         safe_mkdir "$PROJ_DIR/agents"
+        safe_mkdir "$PROJ_DIR/schemas"
+        safe_mkdir "$PROJ_DIR/plugins/handoff"
         safe_mkdir "$PROJ_DIR/.agents/skills"
         safe_mkdir "$PROJ_DIR/.agents/scripts"
         safe_mkdir "$PROJ_DIR/raw"
@@ -192,6 +203,9 @@ case "$TARGET" in
         for p in "$SCRIPT_DIR"/protocols/*.md; do safe_copy "$p" "$PROJ_DIR/protocols/"; done
         for t in "$SCRIPT_DIR"/templates/*.md; do safe_copy "$t" "$PROJ_DIR/templates/"; done
         for a in "$SCRIPT_DIR"/agents/*.md; do safe_copy "$a" "$PROJ_DIR/agents/"; done
+        safe_copy "$SCRIPT_DIR/schemas/handoff-record.json" "$PROJ_DIR/schemas/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/plugin.js" "$PROJ_DIR/plugins/handoff/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/package.json" "$PROJ_DIR/plugins/handoff/"
 
         echo ""
         if [ "$DRY_RUN" = true ]; then
