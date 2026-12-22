@@ -10,9 +10,9 @@ Source of truth for Phase 0 dedupe. Dispositions: **port** (adopt as Orchestra s
 | gstack | `/office-hours` pushback, plan-*-review roles | advisor/researcher gates | port (as choice-gate triggers) |
 | gstack | context-save / context-restore | run checkpoint + session resume | port |
 | gstack | ship/train eval methodology | `tests/benchmarks/` extension | port |
-| pstack (`cursor/plugins` MIT) | 24 `principle-*` skills | canonical `principle-*` skills | port |
-| pstack | `poteto-mode` playbooks | workflow playbooks + `orchestra-mode` routing | port |
-| pstack | verification-skill creators, `statechart`, formal verification | new skills | port |
+| pstack (`cursor/plugins` MIT) | 24 `principle-*` skills | canonical `principle-*` skills | ported Phase 4 (`0e62c982`) |
+| pstack | `poteto-mode` playbooks | `skills/poteto-mode/` playbooks + routing row | ported Phase 4 (scripts shortcut, see NOTICE) |
+| pstack | verification-skill creators, `statechart`, formal verification | new skills | ported Phase 4 (SKILL.md + references; scripts shortcut) |
 | pstack | setup wizard (models/budget) | merged `orch setup` | port |
 | pstack | harness generated trees + CI sync | `harness/` generator | port |
 | pstack | `/setup-pstack`, multi-model routing | adapter model preferences | port |

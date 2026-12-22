@@ -112,6 +112,9 @@ For project decisions, architecture rationale, prior discussions, debugging hist
 | **Translate / sharpen / reframe prompt** | [prompt-translator](skills/prompt-translator/SKILL.md) | Normal | Intent restated, ambiguities flagged, sharpened prompt delivered |
 | **Typo, comment, formatting** | [ENGINEERING_STANDARDS](protocols/ENGINEERING_STANDARDS.md) | Tiny | Diff re-read clean, no scope creep |
 | **Feature, bugfix, logic change** | [superpowers](skills/superpowers/SKILL.md) | Normal | Red-Green TDD cycle complete, suite green |
+| **Rigorous task, deep-first work** | [poteto-mode](skills/poteto-mode/SKILL.md) | Normal–Complex | Playbook selected, principles cited, work verified |
+| **Engineering principle lookup** | `skills/principle-*/SKILL.md` (24 leaves) | Normal | Single principle leaf loaded on demand |
+| **Verification skill / formal state model** | [create-verification-skill](skills/create-verification-skill/SKILL.md) · [statechart](skills/statechart/SKILL.md) | Normal | Scripted user-level proof or formal model produced |
 | **Spec-driven dev, SDD, spec/plan/tasks** | [speckit](skills/speckit/SKILL.md) | Normal | Spec & plan approved, tasks compiled to DAG |
 | **UI component, layout, styling** | [impeccable](skills/impeccable/SKILL.md) | Normal | Visual hierarchy verified, a11y baseline met |
 | **Design system, palette, style, fonts** | [ui_ux_pro_max](skills/ui_ux_pro_max/SKILL.md) | Normal | Verified style, palette, and font pairing reported |

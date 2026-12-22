@@ -22,5 +22,6 @@ Plan Orchestra rebuild: integrate gstack + pstack (cursor/plugins) + mattpocock/
 - [x] Phase 1: choice-gate contracts + engine pause/resume (5 mock tests green, suite 139 = baseline 134 + 5)
 - [x] Phase 2: CLI `run answer` + terminal numbered prompt + OpenCode native provider (7 tests green, suite 146 = baseline 134 + 12 choice tests)
 - [x] Phase 3: Codex adapter + generated harness trees (self-contained, sync-checked) + Windows bin fix + full doctor (suite 151 = baseline 134 + 17 Phase 1-3 tests; same 6 pre-existing Windows failures)
-- [ ] Phase 4-6: pstack / gstack / mattpocock adoption with provenance
+- [x] Phase 4: pstack port (31 skills, pinned `0e62c982`, provenance manifests + NOTICE; scripts shortcut)
+- [ ] Phase 5-6: gstack mechanisms / mattpocock adoption with provenance
 - [ ] Phase 7-8: LLM Wiki ask-vault v2, full validation + release

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "id": "principle-guard-the-context-window",
+  "name": "Principle Guard The Context Window",
+  "version": "0.15.51",
+  "kind": "task-leaf",
+  "summary": "Apply when context is filling up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents; keep summaries in the main thread, not raw payloads.",
+  "source": {
+    "repo": "https://github.com/cursor/plugins",
+    "revision": "0e62c9820c8b4a4b755e5fd3d7942635298fdd4d",
+    "license": "MIT",
+    "upstream_author": "Lauren Tan"
+  },
+  "triggers": {
+    "intents": [
+      "principle guard the context window"
+    ],
+    "keywords": [
+      "principle-guard-the-context-window",
+      "principle",
+      "guard",
+      "the",
+      "context",
+      "window"
+    ],
+    "command_triggers": [
+      "/principle-guard-the-context-window"
+    ]
+  },
+  "capabilities": [
+    "principle"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 650,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}
