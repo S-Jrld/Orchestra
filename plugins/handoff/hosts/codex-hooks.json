@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/plugins/handoff/hook.py\" userprompt",
+            "statusMessage": "Checking handoff trigger"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto|manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/plugins/handoff/hook.py\" precompact",
+            "statusMessage": "Writing handoff checkpoint"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -79,7 +79,23 @@ redact at write time; handoffs are local gitignored state.
 4. `chain_depth` ≥ 5 → escalate to user for re-planning; do not write a
    sixth handoff silently.
 
-## 7. Compaction interplay
+## 7. Host coverage (all coding agents)
+
+Same artifact, schema, ledger, and CLI everywhere; only enforcement differs.
+Details/install snippets: [`plugins/handoff/README.md`](../plugins/handoff/README.md).
+
+| Host | Enforcement |
+|---|---|
+| OpenCode | Plugin (`plugins/handoff/plugin.js`): token-accurate 55/70/82% + caps, exact word trigger, compaction hook |
+| Claude Code | Shared hook (`plugins/handoff/hook.py` via `.claude/settings.json`): exact word via UserPromptSubmit context injection; PreCompact steers summary to handoff schema (last-chance tier) |
+| Codex | Shared hook via `.codex/hooks.json` (same events/payloads as Claude) |
+| Cursor / Antigravity / generic AGENTS.md agents | Protocol + `orchestra handoff`/`resume` CLI: word trigger and tiers by instruction-following; rule files carry the stop-rule pointer |
+
+Hook layers write the same ledger rows and checkpoint stubs as the plugin,
+so calibration data mixes across hosts. Hook scripts always exit 0 and
+never block prompts or compaction.
+
+## 8. Compaction interplay
 
 When vendor compaction fires anyway: its summary must follow the handoff
 schema (plugin injects this via `experimental.session.compacting`), and

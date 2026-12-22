@@ -185,6 +185,7 @@ case "$TARGET" in
         safe_mkdir "$PROJ_DIR/agents"
         safe_mkdir "$PROJ_DIR/schemas"
         safe_mkdir "$PROJ_DIR/plugins/handoff"
+        safe_mkdir "$PROJ_DIR/plugins/handoff/hosts"
         safe_mkdir "$PROJ_DIR/.agents/skills"
         safe_mkdir "$PROJ_DIR/.agents/scripts"
         safe_mkdir "$PROJ_DIR/raw"
@@ -206,6 +207,10 @@ case "$TARGET" in
         safe_copy "$SCRIPT_DIR/schemas/handoff-record.json" "$PROJ_DIR/schemas/"
         safe_copy "$SCRIPT_DIR/plugins/handoff/plugin.js" "$PROJ_DIR/plugins/handoff/"
         safe_copy "$SCRIPT_DIR/plugins/handoff/package.json" "$PROJ_DIR/plugins/handoff/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/hook.py" "$PROJ_DIR/plugins/handoff/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/README.md" "$PROJ_DIR/plugins/handoff/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/hosts/claude-settings.snippet.json" "$PROJ_DIR/plugins/handoff/hosts/"
+        safe_copy "$SCRIPT_DIR/plugins/handoff/hosts/codex-hooks.json" "$PROJ_DIR/plugins/handoff/hosts/"
 
         echo ""
         if [ "$DRY_RUN" = true ]; then
