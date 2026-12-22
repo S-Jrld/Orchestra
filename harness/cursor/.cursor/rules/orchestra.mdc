@@ -124,6 +124,9 @@ For project decisions, architecture rationale, prior discussions, debugging hist
 | **Engineering principle lookup** | `skills/principle-*/SKILL.md` (24 leaves) | Normal | Single principle leaf loaded on demand |
 | **Verification skill / formal state model** | [create-verification-skill](skills/create-verification-skill/SKILL.md) · [statechart](skills/statechart/SKILL.md) | Normal | Scripted user-level proof or formal model produced |
 | **Spec-driven dev, SDD, spec/plan/tasks** | [speckit](skills/speckit/SKILL.md) | Normal | Spec & plan approved, tasks compiled to DAG |
+| **Real-engineering implementation** | [tdd](skills/tdd/SKILL.md) · [diagnosing-bugs](skills/diagnosing-bugs/SKILL.md) · [domain-modeling](skills/domain-modeling/SKILL.md) | Normal | Red-green proof or root cause identified |
+| **Spec to tickets, triage, handoff** | [to-spec](skills/to-spec/SKILL.md) · [to-tickets](skills/to-tickets/SKILL.md) · [triage](skills/triage/SKILL.md) · [handoff](skills/handoff/SKILL.md) | Normal | Spec/tickets filed with tracker labels, handoff written |
+| **Repo setup wizard** | [setup-matt-pocock-skills](skills/setup-matt-pocock-skills/SKILL.md) | Normal | Tracker, triage labels, and docs location configured |
 | **UI component, layout, styling** | [impeccable](skills/impeccable/SKILL.md) | Normal | Visual hierarchy verified, a11y baseline met |
 | **Design system, palette, style, fonts** | [ui_ux_pro_max](skills/ui_ux_pro_max/SKILL.md) | Normal | Verified style, palette, and font pairing reported |
 | **Codebase discovery, onboarding** | [understand_anything](skills/understand_anything/SKILL.md) | Normal | Key modules mapped, guided tour delivered |

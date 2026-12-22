@@ -13,3 +13,9 @@ Orchestra is MIT-licensed (see `LICENSE`). This file records third-party materia
 - Upstream: https://github.com/garrytan/gstack (Garry Tan)
 - Pinned revision: `fab7520ebf22c2d5fac7dbe51363b72f4098b49c` (version `1.113.1`)
 - Mechanism ports (original Orchestra implementations, not verbatim copies): `skills/destructive-guard/` + `SecurityPolicyEngine.guard_decision`, `skills/review-panel/` + `orchestra/pr/panel.py` + `workflows/review-panel.json`
+
+## mattpocock/skills (MIT)
+
+- Upstream: https://github.com/mattpocock/skills (Matt Pocock)
+- Pinned revision ported: `6634aff3416b6cd9cc6ac825ab68349096ff35eb` (release `v1.3.2`)
+- Ported skills: 20 engineering + 7 productivity skills (all files per skill dir incl. `agents/openai.yaml`, templates, references). Two upstream illustrative links converted to code spans (`domain-modeling/GLOSSARY-FORMAT.md`, `wayfinder/SKILL.md`). Setup adopted as the `setup-matt-pocock-skills` agent skill; a CLI `orch setup` wizard is deferred (shortcut: agent-run setup covers tracker/labels/docs config).

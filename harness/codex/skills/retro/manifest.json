@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "id": "retro",
+  "name": "retro",
+  "version": "1.3.2",
+  "kind": "task-leaf",
+  "summary": "Conduct a retrospective on a coding session.",
+  "source": {
+    "repo": "https://github.com/mattpocock/skills",
+    "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+    "license": "MIT",
+    "upstream_author": "Matt Pocock"
+  },
+  "triggers": {
+    "intents": [
+      "retro"
+    ],
+    "keywords": [
+      "retro",
+      "retro"
+    ],
+    "command_triggers": [
+      "/retro"
+    ]
+  },
+  "capabilities": [
+    "engineering"
+  ],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md",
+    "references": [
+      "agents/openai.yaml"
+    ]
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 700,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": false,
+    "requires_approval": false
+  }
+}
