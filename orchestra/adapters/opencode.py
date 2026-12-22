@@ -31,6 +31,7 @@ class OpenCodeAdapter(ClientAdapter):
             "supports_structured_output": False,  # Post-turn schema validation emulation
             "supports_plugins": True,
             "supports_usage_metrics": False,  # Emulated usage tracking
+            "supports_choice_gate": True,  # Native question tool via host bridge, terminal fallback
         }
 
     def validate_environment(self) -> Tuple[bool, List[str]]:

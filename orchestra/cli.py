@@ -24,6 +24,7 @@ from orchestra.registry import ManifestLoader, RoutingExplainer, SkillDiscovery,
 from orchestra.security.policy import SecurityPolicyEngine
 from orchestra.spec import SpecCompiler, SpecParser, SpecScaffold
 from orchestra.validator import SchemaValidator
+from orchestra.workflow.choice import OpenCodeChoiceProvider, TerminalChoiceProvider, format_choice_prompt
 from orchestra.workflow.engine import WorkflowEngine
 from orchestra.workflow.state import RunStateManager
 
@@ -94,6 +95,8 @@ class OrchestraCLI:
         wf_run = wf_subs.add_parser("run", parents=[base_parser], help="Run workflow file")
         wf_run.add_argument("file", help="Workflow JSON path")
         wf_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude"])
+        wf_run.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
+                            help="How to answer mid-task choice gates (auto: terminal on a TTY, else gate policy)")
 
         # spec
         spec_parser = subparsers.add_parser("spec", parents=[base_parser], help="Spec-Driven Development (Spec Kit) operations")
@@ -127,6 +130,17 @@ class OrchestraCLI:
 
         run_canc = run_subs.add_parser("cancel", parents=[base_parser], help="Cancel an active run")
         run_canc.add_argument("run_id", help="Run ID")
+
+        run_ans = run_subs.add_parser("answer", parents=[base_parser], help="Answer a pending choice gate and resume the run")
+        run_ans.add_argument("run_id", help="Run ID waiting at a choice gate")
+        run_ans.add_argument("--step", required=True, help="Step ID with the pending choice gate")
+        ans_group = run_ans.add_mutually_exclusive_group(required=True)
+        ans_group.add_argument("--choice", help="Option ID to select (e.g. 1, 2, or a slug)")
+        ans_group.add_argument("--custom", help="Custom answer text (requires allow_custom on the gate)")
+        run_ans.add_argument("--workflow", help="Workflow JSON path (default: find by workflow_id under workflows/)")
+        run_ans.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude"])
+        run_ans.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
+                             help="How to answer further choice gates encountered on resume")
 
         run_query = run_subs.add_parser("query", parents=[base_parser], help="Query runs in SQLite analytics database")
         run_query.add_argument("--status", help="Filter by status (succeeded, failed, cancelled)")
@@ -346,6 +360,54 @@ class OrchestraCLI:
             print(f"Estimated Context: ~{res.estimated_context_tokens} tokens")
         return 0
 
+    def _load_workflow_file(self, w_file: Path) -> WorkflowDefinition:
+        with open(w_file) as f:
+            data = json.load(f)
+        steps = [
+            WorkflowStep(
+                id=s["id"],
+                name=s["name"],
+                agent_role=s["agent_role"],
+                dependencies=s.get("dependencies", []),
+                target_files=s.get("target_files", []),
+                verification_command=s.get("verification_command"),
+                choice_gate=ChoiceGate.from_dict(s["choice_gate"]) if s.get("choice_gate") else None,
+            )
+            for s in data["steps"]
+        ]
+        return WorkflowDefinition(
+            schema_version=data["schema_version"],
+            id=data["id"],
+            version=data["version"],
+            name=data["name"],
+            description=data["description"],
+            tier=Tier(data["tier"]),
+            steps=steps,
+            acceptance_criteria=data.get("acceptance_criteria", []),
+        )
+
+    def _build_adapter(self, name: str):
+        if name == "opencode":
+            return OpenCodeAdapter()
+        if name == "antigravity":
+            return AntigravityAdapter()
+        if name == "cursor":
+            return CursorAdapter()
+        if name == "claude":
+            return ClaudeCodeAdapter()
+        return MockAdapter()
+
+    def _make_choice_provider(self, mode: str, adapter_name: str):
+        if mode == "none":
+            return None
+        if mode == "terminal":
+            return TerminalChoiceProvider()
+        if mode == "opencode" or (mode == "auto" and adapter_name == "opencode"):
+            return OpenCodeChoiceProvider()
+        if mode == "auto":
+            return TerminalChoiceProvider() if sys.stdin.isatty() else None
+        return None
+
     def cmd_workflow(self, args: argparse.Namespace) -> int:
         action = getattr(args, "wf_action", "list") or "list"
 
@@ -373,47 +435,14 @@ class OrchestraCLI:
             return 0
 
         elif action == "run":
-            w_file = Path(args.file)
-            with open(w_file) as f:
-                data = json.load(f)
-
-            steps = [
-                WorkflowStep(
-                    id=s["id"],
-                    name=s["name"],
-                    agent_role=s["agent_role"],
-                    dependencies=s.get("dependencies", []),
-                    target_files=s.get("target_files", []),
-                    verification_command=s.get("verification_command"),
-                    choice_gate=ChoiceGate.from_dict(s["choice_gate"]) if s.get("choice_gate") else None,
-                )
-                for s in data["steps"]
-            ]
-            wf = WorkflowDefinition(
-                schema_version=data["schema_version"],
-                id=data["id"],
-                version=data["version"],
-                name=data["name"],
-                description=data["description"],
-                tier=Tier(data["tier"]),
-                steps=steps,
-                acceptance_criteria=data.get("acceptance_criteria", []),
-            )
-
-            adapter = MockAdapter()
-            if args.adapter == "opencode":
-                adapter = OpenCodeAdapter()
-            elif args.adapter == "antigravity":
-                adapter = AntigravityAdapter()
-            elif args.adapter == "cursor":
-                adapter = CursorAdapter()
-            elif args.adapter == "claude":
-                adapter = ClaudeCodeAdapter()
+            wf = self._load_workflow_file(Path(args.file))
+            adapter = self._build_adapter(args.adapter)
 
             profile = BudgetProfileManager.get_profile(wf.tier.value)
             b_mgr = BudgetManager(profile)
             sec = SecurityPolicyEngine(self.workspace_root)
-            engine = WorkflowEngine(wf, adapter, self.state_manager, b_mgr, sec)
+            provider = self._make_choice_provider(getattr(args, "choice_mode", "auto"), args.adapter)
+            engine = WorkflowEngine(wf, adapter, self.state_manager, b_mgr, sec, choice_provider=provider)
 
             record = engine.run(task_description=wf.name)
             if args.json:
@@ -549,6 +578,57 @@ class OrchestraCLI:
                 print("Steps:")
                 for s in run.step_records:
                     print(f"  - [{s.status.value}] {s.name} ({s.agent_role})")
+                    if s.status.value == "waiting_approval":
+                        print(f"    awaiting choice: orch run answer {run.run_id} --step {s.step_id} --choice <option_id> --workflow <workflow.json>")
+            return 0
+
+        elif action == "answer":
+            run = self.state_manager.load_run(args.run_id)
+            if not run:
+                print(f"Error: Run '{args.run_id}' not found.", file=sys.stderr)
+                return 1
+            w_file = Path(args.workflow) if getattr(args, "workflow", None) else None
+            if w_file is None:
+                for candidate in sorted((self.workspace_root / "workflows").glob("*.json")):
+                    try:
+                        with open(candidate) as f:
+                            if json.load(f).get("id") == run.workflow_id:
+                                w_file = candidate
+                                break
+                    except Exception:
+                        continue
+            if w_file is None or not w_file.is_file():
+                print("Error: pass --workflow <workflow.json> to resume this run.", file=sys.stderr)
+                return 1
+            wf = self._load_workflow_file(w_file)
+            adapter = self._build_adapter(args.adapter)
+            profile = BudgetProfileManager.get_profile(wf.tier.value)
+            provider = self._make_choice_provider(getattr(args, "choice_mode", "auto"), args.adapter)
+            engine = WorkflowEngine(
+                wf, adapter, self.state_manager, BudgetManager(profile),
+                SecurityPolicyEngine(self.workspace_root), choice_provider=provider,
+            )
+            answer = {"custom_text": args.custom} if getattr(args, "custom", None) else args.choice
+            try:
+                record = engine.resume(args.run_id, choice_answers={args.step: answer})
+            except ValueError as e:
+                print(f"Error: {e}", file=sys.stderr)
+                return 1
+            if args.json:
+                self._output(record.__dict__, args)
+            else:
+                print(f"✓ Run '{args.run_id}' resumed with status: {record.status.value}")
+                if record.status.value == "waiting_approval":
+                    for s in record.step_records:
+                        if s.status.value == "waiting_approval":
+                            gate_file = (
+                                self.workspace_root / ".orchestra" / "runs" / args.run_id
+                                / "checkpoints" / f"{s.step_id}_choice_gate.json"
+                            )
+                            if gate_file.is_file():
+                                gate = ChoiceGate.from_dict(json.loads(gate_file.read_text(encoding="utf-8"))["gate"])
+                                print(format_choice_prompt(gate))
+                            print(f"Next: orch run answer {args.run_id} --step {s.step_id} --choice <option_id>")
             return 0
 
         elif action == "cancel":
