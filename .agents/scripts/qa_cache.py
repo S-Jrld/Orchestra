@@ -13,6 +13,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wiki_ops  # noqa: E402
+
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 RUNTIME_DIR = ROOT_DIR / ".agents" / "runtime"
 DB_PATH = RUNTIME_DIR / "qa_cache.db"
@@ -197,7 +200,7 @@ def sync_markdown(conn: sqlite3.Connection, force: bool = False) -> None:
         rel = md_path.relative_to(ROOT_DIR)
         if is_restricted(rel):
             continue
-        rel_str = str(rel)
+        rel_str = rel.as_posix()
         seen_paths.add(rel_str)
         mtime = md_path.stat().st_mtime
         if not force and rel_str in existing and abs(existing[rel_str] - mtime) < 1e-6:
@@ -351,10 +354,28 @@ def cmd_search(conn: sqlite3.Connection, query: str, compact: bool = False) -> N
             print(f"- {r['term']} ({r['category']}): {r['meaning']}")
         print()
 
+    wiki_chunks = conn.execute(
+        """
+        SELECT path, note_title, heading, snippet(chunks_fts, 3, '[', ']', '...', 24) AS snip
+        FROM chunks_fts WHERE chunks_fts MATCH ? AND path LIKE 'wiki/%' ORDER BY rank LIMIT 5
+        """,
+        (q,),
+    ).fetchall()
+    if wiki_chunks:
+        if not compact:
+            print("=== Wiki (synthesis first) ===")
+        for r in wiki_chunks:
+            if compact:
+                print(f"[wiki] {r['path']} :: {r['heading']} -> {r['snip']}")
+            else:
+                print(f"- {r['path']} :: {r['heading']}\n  {r['snip']}")
+        if not compact:
+            print()
+
     chunks = conn.execute(
         """
         SELECT path, note_title, heading, snippet(chunks_fts, 3, '[', ']', '...', 24) AS snip
-        FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY rank LIMIT 5
+        FROM chunks_fts WHERE chunks_fts MATCH ? AND path NOT LIKE 'wiki/%' ORDER BY rank LIMIT 5
         """,
         (q,),
     ).fetchall()
@@ -382,7 +403,7 @@ def cmd_search(conn: sqlite3.Connection, query: str, compact: bool = False) -> N
             print(f"- Q: {r['question'][:120]}\n  A: {r['snip']}")
         print()
 
-    if not (glossary or chunks or qa):
+    if not (glossary or wiki_chunks or chunks or qa):
         print(f"No results for: {query}")
 
 
@@ -460,7 +481,22 @@ def main() -> int:
     sub = ns.args[0]
     rest = " ".join(ns.args[1:])
 
-    if sub == "find" and rest:
+    if sub == "ingest" and rest:
+        try:
+            page = wiki_ops.ingest(ROOT_DIR, rest)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        print(f"Ingested -> {page.relative_to(ROOT_DIR)}")
+        auto_sync_incremental(conn)
+    elif sub == "lint":
+        findings = wiki_ops.lint_wiki(ROOT_DIR)
+        if findings:
+            for finding in findings:
+                print(f"- {finding}")
+            return 1
+        print("Wiki lint clean.")
+    elif sub == "find" and rest:
         cmd_find(conn, rest)
     elif sub == "term" and rest:
         rows = conn.execute(

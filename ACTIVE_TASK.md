@@ -25,4 +25,5 @@ Plan Orchestra rebuild: integrate gstack + pstack (cursor/plugins) + mattpocock/
 - [x] Phase 4: pstack port (31 skills, pinned `0e62c982`, provenance manifests + NOTICE; scripts shortcut)
 - [x] Phase 5: gstack mechanisms (destructive guard verdicts, review panel + eval, ship evidence; mechanism ports, pinned `fab7520e`)
 - [x] Phase 6: mattpocock port (27 skills, pinned `6634aff3`, provenance + NOTICE; setup as agent skill, CLI wizard deferred)
-- [ ] Phase 7-8: LLM Wiki ask-vault v2, full validation + release
+- [x] Phase 7: ask-vault wiki v2 (raw/wiki/schema layers, ingest/index/log/lint, wiki-first query, validate lint hook)
+- [ ] Phase 8: full validation + release (version/docs/push/install)

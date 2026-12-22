@@ -1044,6 +1044,18 @@ class OrchestraCLI:
                 errors += 1
         except Exception as e:
             print(f"⚠ Harness sync check skipped: {e}")
+        if (root / "wiki").is_dir():
+            try:
+                import importlib.util as _ilu
+
+                _spec = _ilu.spec_from_file_location("wiki_ops", root / ".agents" / "scripts" / "wiki_ops.py")
+                _wiki = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_wiki)
+                for line in _wiki.lint_wiki(root):
+                    print(f"❌ Wiki lint: {line}")
+                    errors += 1
+            except Exception as e:
+                print(f"⚠ Wiki lint skipped: {e}")
         if errors:
             print(f"❌ VALIDATION FAILED: {errors} errors found.")
             return 1

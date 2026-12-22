@@ -176,8 +176,14 @@ case "$TARGET" in
         safe_mkdir "$PROJ_DIR/agents"
         safe_mkdir "$PROJ_DIR/.agents/skills"
         safe_mkdir "$PROJ_DIR/.agents/scripts"
+        safe_mkdir "$PROJ_DIR/raw"
+        safe_mkdir "$PROJ_DIR/wiki"
         safe_copy "$SCRIPT_DIR/ask-vault" "$PROJ_DIR/ask-vault"
         safe_copy "$SCRIPT_DIR/.agents/scripts/qa_cache.py" "$PROJ_DIR/.agents/scripts/qa_cache.py"
+        safe_copy "$SCRIPT_DIR/.agents/scripts/wiki_ops.py" "$PROJ_DIR/.agents/scripts/wiki_ops.py"
+        if [ ! -f "$PROJ_DIR/wiki/SCHEMA.md" ]; then
+            safe_copy "$SCRIPT_DIR/templates/WIKI_SCHEMA.md" "$PROJ_DIR/wiki/SCHEMA.md"
+        fi
         if [ "$DRY_RUN" = false ]; then
             chmod +x "$PROJ_DIR/ask-vault" "$PROJ_DIR/.agents/scripts/qa_cache.py"
             "$PROJ_DIR/ask-vault" --sync >/dev/null 2>&1 || true

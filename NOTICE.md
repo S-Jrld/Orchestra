@@ -14,6 +14,11 @@ Orchestra is MIT-licensed (see `LICENSE`). This file records third-party materia
 - Pinned revision: `fab7520ebf22c2d5fac7dbe51363b72f4098b49c` (version `1.113.1`)
 - Mechanism ports (original Orchestra implementations, not verbatim copies): `skills/destructive-guard/` + `SecurityPolicyEngine.guard_decision`, `skills/review-panel/` + `orchestra/pr/panel.py` + `workflows/review-panel.json`
 
+## Karpathy LLM Wiki (pattern credit)
+
+- Source pattern: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f (Andrej Karpathy)
+- Ported as ask-vault v2 mechanism in `.agents/scripts/wiki_ops.py` + `qa_cache.py` (raw/wiki/schema layers, ingest/index/log/lint); original implementation, no upstream code copied.
+
 ## mattpocock/skills (MIT)
 
 - Upstream: https://github.com/mattpocock/skills (Matt Pocock)

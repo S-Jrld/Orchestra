@@ -20,7 +20,7 @@ Source of truth for Phase 0 dedupe. Dispositions: **port** (adopt as Orchestra s
 | mattpocock/skills | `to-spec`, `to-tickets`, `triage`, `implement-spec`, `handoff` | spec/ticket workflow skills | ported Phase 6 |
 | mattpocock/skills | `grill-me`, `grilling`, `teach`, `writing-for-agents` | productivity leaf skills | ported Phase 6 |
 | mattpocock/skills | setup wizard (tracker/labels/docs) | `setup-matt-pocock-skills` agent skill (CLI wizard deferred) | ported Phase 6 |
-| Karpathy LLM Wiki (gist pattern) | raw/wiki/schema layers, ingest/query/lint, `index.md`/`log.md` | ask-vault v2 over `qa_cache.py` | port |
+| Karpathy LLM Wiki (gist pattern) | raw/wiki/schema layers, ingest/query/lint, `index.md`/`log.md` | ask-vault v2 over `qa_cache.py` (`wiki_ops.py`, ingest/index/log/lint, wiki-first FTS query, validate hook) | ported Phase 7 |
 | Orchestra existing | superpowers TDD, speckit, impeccable, ponytail floors | kept; deduped against ports above | keep |
 | gstack host-specific Claude slash commands | n/a | translated to roles via choice gates + workflows | skip (mechanism ported, surface not) |
 
