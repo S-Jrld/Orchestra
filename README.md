@@ -80,7 +80,7 @@ flowchart TD
 | **L2 Leaf** | [`skills/<id>/SKILL.md`](skills/) | One at a time | Domain-specific guidance or protocol (`protocols/`) loaded strictly on match |
 | **L3 Artifacts** | [`templates/`](templates/) | Task-scoped | [`ACTIVE_TASK.md`](templates/ACTIVE_TASK.md), [`EXECUTION_BRIEF.md`](templates/EXECUTION_BRIEF.md), [`ADR_TEMPLATE.md`](templates/ADR_TEMPLATE.md), `decisions.tsv` |
 
-Internal context-size estimate from `./bin/orch benchmark` across all `7` repository benchmark scenarios. The baseline is a `26,903t` monolith rulebook, not a bare host agent, so these figures are not savings versus bare. Measured host A/B (`scripts/ab_bench/results-2026-12-23.md`, agy, 2026-12-23): always-on floor `+615t`, simple-task total `+10.44%` (`+3.82%` ex-outliers). Default installs are now `--opt-in` (zero ambient load); live Phase 3 verification is pending.
+Internal context-size estimate from `./bin/orch benchmark` across all `7` repository benchmark scenarios. The baseline is a `26,903t` monolith rulebook, not a bare host agent, so these figures are not savings versus bare. Measured host A/B (`scripts/ab_bench/results-2026-12-23.md`, agy, 2026-12-23): always-on floor `+615t`, simple-task total `+10.44%` (`+3.82%` ex-outliers). Phase 3 complex-task A/B (`scripts/ab_bench/results-complex-2026-12-23.md`, agy, n=2): bare 9/10 pass, slim_agents 8/10, orch_full 8/10 — no pass advantage for always-on conditions; tokens/pass bare 32,432, slim_agents 29,972, orch_full 36,305. Default installs are now `--opt-in` (zero ambient load); opt-in workflow execution and OpenCode Stage C remain unmeasured.
 
 | Scenario | Tier | Baseline | Orchestra Tiered | vs Monolith Baseline | Status |
 |---|---|---:|---:|---:|:---:|

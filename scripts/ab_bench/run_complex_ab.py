@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -387,10 +388,277 @@ def run_self_test() -> int:
     return 0 if failures == 0 else 1
 
 
+def agy_global_skills() -> tuple[str, ...]:
+    text = (REPO_ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
+    m = re.search(r"AGY_GLOBAL_SKILLS=\((.*?)\)", text, re.S)
+    if not m:
+        raise RuntimeError("AGY_GLOBAL_SKILLS not found in scripts/install.sh")
+    return tuple(m.group(1).split())
+
+
+class AgyGlobalState:
+    """Move-aside backup/restore of ~/.gemini global state (agy conditions).
+
+    Mirrors run_agy.ps1: bare = no AGENTS.md and no global skills dir;
+    slim_agents = repo AGENTS.md only, skills dir aside;
+    orch_full = repo AGENTS.md + AGY_GLOBAL_SKILLS overlay on restored skills.
+    """
+
+    def __init__(self, home: Path):
+        self.rules = home / ".gemini" / "AGENTS.md"
+        self.rules_bak = home / ".gemini" / "AGENTS.md.ab-bak"
+        self.skills = home / ".gemini" / "config" / "skills"
+        self.skills_bak = home / ".gemini" / "config" / "skills.ab-bak"
+        self.overlay_bak = home / ".gemini" / "config" / "skills.ab-overlay"
+        self.orig_rules_exists = False
+        self.orig_rules_sha: str | None = None
+        self.orig_skills_exists = False
+        self.installed_skills: set[str] = set()
+        self.rules_installed = False
+
+    def snapshot(self) -> None:
+        if self.rules_bak.exists() or self.skills_bak.exists():
+            raise RuntimeError(
+                "SAFETY ABORT: leftover .ab-bak state present; refusing to run "
+                f"({self.rules_bak}, {self.skills_bak})"
+            )
+        self.orig_rules_exists = self.rules.is_file()
+        self.orig_rules_sha = (
+            hashlib.sha256(self.rules.read_bytes()).hexdigest() if self.orig_rules_exists else None
+        )
+        self.orig_skills_exists = self.skills.is_dir()
+
+    @staticmethod
+    def _move(src: Path, dst: Path) -> None:
+        if src.exists():
+            if dst.exists():
+                raise RuntimeError(f"SAFETY ABORT: backup target already exists: {dst}")
+            src.rename(dst)
+
+    def _remove_installed_skills(self) -> None:
+        for name in sorted(self.installed_skills):
+            dest = self.skills / name
+            if dest.exists():
+                shutil.rmtree(dest)
+            bak = self.overlay_bak / name
+            if bak.exists():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                bak.rename(dest)
+        self.installed_skills.clear()
+        if self.overlay_bak.is_dir() and not any(self.overlay_bak.iterdir()):
+            self.overlay_bak.rmdir()
+
+    def _skills_aside(self) -> None:
+        self._remove_installed_skills()
+        if self.skills.exists() and self.skills_bak.exists():
+            raise RuntimeError("SAFETY ABORT: both skills dir and skills.ab-bak exist")
+        self._move(self.skills, self.skills_bak)
+
+    def _install_rules(self) -> None:
+        if self.rules_bak.exists() and self.rules.exists():
+            self.rules.unlink()
+        self.rules.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO_ROOT / "AGENTS.md", self.rules)
+        self.rules_installed = True
+
+    def set_bare(self) -> None:
+        self._remove_installed_skills()
+        self._move(self.rules, self.rules_bak)
+        self.rules_installed = False
+        self._skills_aside()
+
+    def set_slim_agents(self) -> None:
+        self._skills_aside()
+        self._install_rules()
+
+    def set_orch_full(self) -> None:
+        self._install_rules()
+        if self.skills_bak.exists():
+            if self.skills.exists():
+                raise RuntimeError("SAFETY ABORT: both skills dir and skills.ab-bak exist")
+            self.skills_bak.rename(self.skills)
+        self.skills.mkdir(parents=True, exist_ok=True)
+        for name in agy_global_skills():
+            dest = self.skills / name
+            if dest.exists():
+                bak = self.overlay_bak / name
+                bak.parent.mkdir(parents=True, exist_ok=True)
+                dest.rename(bak)
+            shutil.copytree(REPO_ROOT / "skills" / name, dest)
+            self.installed_skills.add(name)
+
+    def restore(self) -> bool:
+        self._remove_installed_skills()
+        if self.rules_bak.exists():
+            if self.rules.exists():
+                self.rules.unlink()
+            self.rules_bak.rename(self.rules)
+            self.rules_installed = False
+        elif self.rules_installed and self.rules.exists():
+            self.rules.unlink()
+            self.rules_installed = False
+        if self.skills_bak.exists():
+            if self.skills.exists():
+                raise RuntimeError("SAFETY ABORT: cannot restore, both skills dir and skills.ab-bak exist")
+            self.skills_bak.rename(self.skills)
+        # Verify against snapshot
+        if self.orig_rules_exists:
+            if not self.rules.is_file():
+                return False
+            if hashlib.sha256(self.rules.read_bytes()).hexdigest() != self.orig_rules_sha:
+                return False
+        elif self.rules.exists():
+            return False
+        if self.skills.is_dir() != self.orig_skills_exists:
+            return False
+        return not self.rules_bak.exists() and not self.skills_bak.exists()
+
+
+def invoke_agy(cli_bin, workdir: Path, temp_root: Path, prompt: str, timeout: int = 180) -> dict:
+    assert_outside_repo(workdir)
+    assert_inside_temp(workdir, temp_root)
+    start = time.monotonic()
+    try:
+        proc = subprocess.run(
+            [str(cli_bin), "-p", prompt, "--output-format", "json", "--no-server",
+             "--dangerously-skip-permissions"],
+            cwd=workdir, capture_output=True, text=True, timeout=timeout, check=False,
+        )
+        exit_code = proc.returncode
+        stdout = proc.stdout or ""
+        stderr = proc.stderr or ""
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "exit": -1, "response": "", "usage": parse_usage("agy", {"usage": {}}),
+            "duration_s": round(time.monotonic() - start, 2), "turns": None,
+            "error": f"timeout after {timeout}s: {exc}",
+        }
+    duration = round(time.monotonic() - start, 2)
+    try:
+        j = json.loads(stdout)
+    except (json.JSONDecodeError, TypeError):
+        j = None
+    if isinstance(j, dict):
+        return {
+            "exit": exit_code,
+            "response": str(j.get("response", "")),
+            "usage": parse_usage("agy", j),
+            "duration_s": round(float(j.get("duration_seconds", duration) or duration), 2),
+            "turns": j.get("num_turns"),
+        }
+    return {
+        "exit": exit_code,
+        "response": (stdout.strip() or stderr.strip())[:500],
+        "usage": parse_usage("agy", {"usage": {}}),
+        "duration_s": duration,
+        "turns": None,
+    }
+
+
+def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
+                 max_tokens: int, out_path: Path | None = None) -> int:
+    temp_root = Path(tempfile.mkdtemp(prefix="orch-complex-ab-"))
+    state = AgyGlobalState(home)
+    records: list[dict] = []
+    cumulative = 0
+    truncated = False
+    restore_ok = False
+    try:
+        state.snapshot()
+        setters = {
+            "bare": state.set_bare,
+            "slim_agents": state.set_slim_agents,
+            "orch_full": state.set_orch_full,
+        }
+        done = False
+        for cond in conditions:
+            if done:
+                break
+            setters[cond]()
+            for run_i in range(1, runs + 1):
+                if done:
+                    break
+                for task in TASKS:
+                    if done:
+                        break
+                    base = temp_root / cond / task["id"] / f"run{run_i}"
+                    base.mkdir(parents=True)
+                    task["prep"](base)
+                    if task["id"] == "c4_multi_session":
+                        calls = [
+                            (f"{task['id']}_r1", task["prompt_r1"], "r1"),
+                            (f"{task['id']}_r2", task["prompt_r2"], "r2"),
+                        ]
+                    else:
+                        calls = [(task["id"], task["prompt"], "")]
+                    for label, prompt, phase in calls:
+                        rec = invoke_agy(cli_bin, base, temp_root, prompt)
+                        cumulative += rec["usage"]["total"]
+                        if task["id"] == "c4_multi_session":
+                            ok, detail = (
+                                task["oracle_r1"](base, rec["response"]) if phase == "r1"
+                                else task["oracle_r2"](base, rec["response"])
+                            )
+                        else:
+                            ok, detail = task["oracle"](base, rec["response"])
+                        records.append({
+                            "condition": cond, "task": label, "run": run_i,
+                            "pass": bool(ok), "detail": detail, "exit": rec["exit"],
+                            "response_excerpt": rec["response"][:500],
+                            "usage": rec["usage"], "duration_s": rec["duration_s"],
+                        })
+                        print(
+                            f"[{cond}] {label} run{run_i} pass={bool(ok)} "
+                            f"total={rec['usage']['total']} cum={cumulative} "
+                            f"dur={rec['duration_s']}s exit={rec['exit']}",
+                            flush=True,
+                        )
+                        if cumulative > max_tokens:
+                            truncated = True
+                            done = True
+                            break
+    finally:
+        try:
+            restore_ok = state.restore()
+        except Exception as exc:  # noqa: BLE001 - record and report, never hide
+            print(f"ERROR: global state restore failed: {exc}", file=sys.stderr)
+            restore_ok = False
+        shutil.rmtree(temp_root, ignore_errors=True)
+
+    summary: dict[str, dict] = {}
+    for cond in conditions:
+        recs = [r for r in records if r["condition"] == cond]
+        passes = sum(1 for r in recs if r["pass"])
+        total = sum(r["usage"]["total"] for r in recs)
+        summary[cond] = {
+            "calls": len(recs), "pass": passes, "total_tokens": total,
+            "tokens_per_pass": (total // passes) if passes else None,
+        }
+        print(
+            f"SUMMARY {cond}: pass={passes}/{len(recs)} total={total} "
+            f"tokens_per_pass={summary[cond]['tokens_per_pass']}"
+        )
+    print(f"SUMMARY cumulative_tokens={cumulative} truncated={truncated} restore_ok={restore_ok}")
+
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps({
+            "host": "agy", "conditions": list(conditions), "runs": runs,
+            "max_tokens": max_tokens, "cumulative_tokens": cumulative,
+            "truncated": truncated, "restore_ok": restore_ok,
+            "summary": summary, "records": records,
+        }, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote results JSON: {out_path}")
+    return 2 if truncated or not restore_ok else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Opt-in Complex-task A/B harness (defaults to --dry-run)")
     parser.add_argument("--host", choices=("agy", "opencode"), default="agy")
     parser.add_argument("--runs", type=int, default=3, help="Repetitions per task/condition")
+    parser.add_argument("--conditions", default=",".join(CONDITIONS),
+                        help="Comma-separated subset of: " + ",".join(CONDITIONS))
+    parser.add_argument("--out", type=Path, default=None, help="Write results JSON to this path (live agy)")
     parser.add_argument("--max-runs", type=int, default=36, help="Hard cap on total CLI invocations")
     parser.add_argument("--max-tokens", type=int, default=500000, help="Hard cap on cumulative total tokens")
     parser.add_argument("--home", type=Path, default=Path.home(), help="HOME containing host global config")
@@ -405,7 +673,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.live:
         args.dry_run = True
 
-    planned_invocations = len(CONDITIONS) * args.runs * 5  # c1, c2, c3, c4_r1, c4_r2
+    conditions = tuple(c.strip() for c in args.conditions.split(",") if c.strip())
+    if not conditions or any(c not in CONDITIONS for c in conditions):
+        print(f"ERROR: --conditions must be a non-empty subset of {CONDITIONS}", file=sys.stderr)
+        return 2
+
+    planned_invocations = len(conditions) * args.runs * 5  # c1, c2, c3, c4_r1, c4_r2
     if planned_invocations > args.max_runs:
         print(
             f"STOP: planned {planned_invocations} invocations exceeds --max-runs={args.max_runs}",
@@ -415,20 +688,25 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         print(
-            f"[DRY-RUN] host={args.host} conditions={CONDITIONS} tasks={[t['id'] for t in TASKS]} "
+            f"[DRY-RUN] host={args.host} conditions={conditions} tasks={[t['id'] for t in TASKS]} "
             f"planned_runs={planned_invocations} caps=(max_runs={args.max_runs}, max_tokens={args.max_tokens})"
         )
         print("[DRY-RUN] Zero live API calls issued. Pass --self-test to verify oracles.")
         return 0
 
-    # Live execution intentionally requires host CLI binary present and backup/restore verified.
     cli_bin = shutil.which(args.host)
     if not cli_bin:
         print(f"ERROR: '{args.host}' CLI not found on PATH", file=sys.stderr)
         return 2
 
-    print(f"ERROR: live driver invocation deferred until Stage C floor probe approved (binary found: {cli_bin})", file=sys.stderr)
-    return 2
+    if args.host != "agy":
+        print(f"ERROR: live driver for host={args.host} deferred (OpenCode Stage C driver separate; binary found: {cli_bin})", file=sys.stderr)
+        return 2
+
+    return run_live_agy(
+        home=args.home, cli_bin=cli_bin, conditions=conditions, runs=args.runs,
+        max_tokens=args.max_tokens, out_path=args.out,
+    )
 
 
 if __name__ == "__main__":
