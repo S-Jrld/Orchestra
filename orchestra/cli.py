@@ -798,10 +798,22 @@ class OrchestraCLI:
             print(f"✅ Uninstalled Orchestra configuration from OpenCode.")
             return 0
         elif target == "antigravity":
-            rule_file = home / ".gemini" / "antigravity-cli" / "rules" / "ORCHESTRA_AGENTS.md"
-            if rule_file.exists():
+            # Official standalone global rules path: ~/.gemini/AGENTS.md
+            # (antigravity.google/docs/rules). Legacy antigravity-cli/rules path ignored.
+            rule_file = home / ".gemini" / "AGENTS.md"
+            if rule_file.exists() and "ORCHESTRA KERNEL" in rule_file.read_text(encoding="utf-8", errors="ignore"):
                 rule_file.unlink()
                 print(f"✓ Removed {rule_file}")
+                backups = sorted((home / ".gemini").glob("AGENTS.md.bak.*"))
+                if backups:
+                    shutil.copy2(backups[-1], rule_file)
+                    print(f"✓ Restored original AGENTS.md from {backups[-1].name}")
+            elif rule_file.exists():
+                print(f"✓ Left {rule_file} untouched (not Orchestra-owned)")
+            legacy = home / ".gemini" / "antigravity-cli" / "rules" / "ORCHESTRA_AGENTS.md"
+            if legacy.exists():
+                legacy.unlink()
+                print(f"✓ Removed legacy {legacy}")
             print(f"✅ Uninstalled Orchestra configuration from Antigravity.")
             return 0
         elif target == "cursor":

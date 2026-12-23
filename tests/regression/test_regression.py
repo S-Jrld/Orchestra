@@ -29,6 +29,24 @@ class TestRegression(unittest.TestCase):
         lines = len(router_md.strip().split("\n"))
         self.assertLessEqual(lines, 90, f"ORCHESTRATOR.md has {lines} lines, exceeding 90 line bound")
 
+    def test_always_loaded_budget(self):
+        # ADR-0003: fixed per-session surface must stay ≤1800t (chars/4 estimator,
+        # catalog allowance 35t per core skill listed in scripts/install.sh).
+        def tok(p):
+            return len(p.read_text(encoding="utf-8")) // 4
+
+        install = (self.root / "scripts" / "install.sh").read_text(encoding="utf-8")
+        block = install.split("CORE_SKILLS=(", 1)[1].split(")", 1)[0]
+        core = [w for w in block.replace(",", " ").split() if not w.startswith("#")]
+        always = (
+            tok(self.root / "AGENTS.md")
+            + tok(self.root / "ORCHESTRATOR.md")
+            + tok(self.root / "agents" / "orchestra.md")
+            + len(core) * 35
+        )
+        self.assertLessEqual(always, 1800, f"always-loaded ~{always}t exceeds 1800t ADR-0003 budget")
+        self.assertLessEqual(len(core), 20, "core skill allowlist grew; catalog tax is per-session")
+
     def test_primary_agent_mode(self):
         orch_md = (self.root / "agents" / "orchestra.md").read_text(encoding="utf-8")
         self.assertIn("mode: primary", orch_md)

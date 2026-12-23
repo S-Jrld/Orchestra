@@ -41,6 +41,10 @@ REQUIRED_FILES=(
     "skills/modern_web_guidance/SKILL.md"
     "skills/orchestra/SKILL.md"
     "skills/orchestra/manifest.json"
+    "skills/orchestra-router/SKILL.md"
+    "skills/orchestra-router/manifest.json"
+    "protocols/KERNEL_REFERENCE.md"
+    "docs/adr-0003-token-efficiency.md"
     "skills/prompt-translator/SKILL.md"
     "skills/prompt-translator/manifest.json"
     "templates/ACTIVE_TASK.md"
@@ -107,19 +111,71 @@ done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*" -not -path "*/.agen
 
 echo ""
 echo "=== 4. Token Footprint & Line Counts ==="
+tok_of() { c=$(wc -c < "$1"); echo $((c / 4)); }
 for check_file in "AGENTS.md" "ORCHESTRATOR.md"; do
     lines=$(wc -l < "$ROOT_DIR/$check_file")
-    words=$(wc -w < "$ROOT_DIR/$check_file")
-    tokens=$((words * 4 / 3))
-    echo "  $check_file: $lines lines, $words words (~$tokens tokens)"
+    tokens=$(tok_of "$ROOT_DIR/$check_file")
+    echo "  $check_file: $lines lines (~$tokens tokens, chars/4)"
     if [ "$lines" -gt 90 ]; then
-        echo "  ⚠️ Warning: $check_file exceeds 90 lines target ($lines lines)"
+        echo "  ❌ $check_file exceeds 90 lines bound ($lines lines)"
+        ERRORS=$((ERRORS + 1))
+    fi
+done
+
+echo ""
+echo "=== 4b. Always-Loaded Token Budget (ADR-0003) ==="
+# Fixed per-session surface: L0 + L1 stub + primary agent + core skill catalog
+# (35t/skill allowance for the host-injected name+description listing).
+AGENTS_TOK=$(tok_of "$ROOT_DIR/AGENTS.md")
+ORCH_TOK=$(tok_of "$ROOT_DIR/ORCHESTRATOR.md")
+PRIMARY_TOK=$(tok_of "$ROOT_DIR/agents/orchestra.md")
+CORE_SKILLS=$(awk '/^CORE_SKILLS=\(/{flag=1; next} flag && /^\)/{flag=0} flag' "$ROOT_DIR/scripts/install.sh")
+CORE_COUNT=$(echo "$CORE_SKILLS" | wc -w)
+CATALOG_TOK=$((CORE_COUNT * 35))
+ALWAYS_TOK=$((AGENTS_TOK + ORCH_TOK + PRIMARY_TOK + CATALOG_TOK))
+echo "  AGENTS.md ~${AGENTS_TOK}t + ORCHESTRATOR.md ~${ORCH_TOK}t + agents/orchestra.md ~${PRIMARY_TOK}t + catalog (${CORE_COUNT} core skills × 35t) ~${CATALOG_TOK}t = ~${ALWAYS_TOK}t"
+if [ "$AGENTS_TOK" -gt 750 ]; then
+    echo "  ❌ AGENTS.md exceeds 750t slim-kernel cap (${AGENTS_TOK}t); move detail to protocols/KERNEL_REFERENCE.md"
+    ERRORS=$((ERRORS + 1))
+fi
+if [ "$ORCH_TOK" -gt 400 ]; then
+    echo "  ❌ ORCHESTRATOR.md exceeds 400t stub cap (${ORCH_TOK}t); move table to skills/orchestra-router/"
+    ERRORS=$((ERRORS + 1))
+fi
+if [ "$PRIMARY_TOK" -gt 550 ]; then
+    echo "  ❌ agents/orchestra.md exceeds 550t cap (${PRIMARY_TOK}t)"
+    ERRORS=$((ERRORS + 1))
+fi
+if [ "$ALWAYS_TOK" -gt 1800 ]; then
+    echo "  ❌ Always-loaded budget exceeded: ~${ALWAYS_TOK}t > 1800t (ADR-0003); slim files or shrink CORE_SKILLS in install.sh"
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  ✓ Always-loaded budget OK: ~${ALWAYS_TOK}t ≤ 1800t"
+fi
+for s_name in $CORE_SKILLS; do
+    s_file="$ROOT_DIR/skills/$s_name/SKILL.md"
+    if [ ! -f "$s_file" ]; then
+        echo "  ❌ Core skill missing SKILL.md: $s_name"
+        ERRORS=$((ERRORS + 1))
+        continue
+    fi
+    s_tok=$(tok_of "$s_file")
+    if [ "$s_tok" -gt 2500 ]; then
+        echo "  ❌ Core skill $s_name body ~${s_tok}t exceeds 2500t cap; split into references/ or drop from CORE_SKILLS"
+        ERRORS=$((ERRORS + 1))
+    elif [ "$s_tok" -gt 1000 ]; then
+        echo "  ⚠️ Core skill $s_name body ~${s_tok}t > 1000t (split into references/ when touching it)"
+    fi
+    d_words=$(awk 'BEGIN{fm=0} /^---/{fm++; next} fm==1{print} fm==2{exit}' "$s_file" | awk '/^description:/{grab=1} grab && /^[A-Za-z_-]+:/ && !/^description:/{grab=0} grab' | wc -w)
+    if [ "$d_words" -gt 42 ]; then
+        echo "  ❌ Core skill $s_name description ~${d_words} words exceeds 40-word catalog cap; shorten frontmatter"
+        ERRORS=$((ERRORS + 1))
     fi
 done
 
 echo ""
 echo "=== 5. Validating Context Handoff Artifacts ==="
-if python3 -m json.tool "$ROOT_DIR/schemas/handoff-record.json" >/dev/null 2>&1; then
+if python3 -m json.tool "$ROOT_DIR/schemas/handoff-record.json" >/dev/null 2>&1 || node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$ROOT_DIR/schemas/handoff-record.json" >/dev/null 2>&1; then
     echo "✓ schemas/handoff-record.json is valid JSON"
 else
     echo "❌ schemas/handoff-record.json is not valid JSON"
@@ -143,6 +199,12 @@ if grep -q "plugins/handoff/plugin.js" "$ROOT_DIR/scripts/install.sh"; then
     echo "✓ scripts/install.sh distributes handoff plugin"
 else
     echo "❌ scripts/install.sh does not distribute handoff plugin"
+    ERRORS=$((ERRORS + 1))
+fi
+if grep -q '\.gemini/AGENTS.md' "$ROOT_DIR/scripts/install.sh" && grep -q '\.gemini/AGENTS.md' "$ROOT_DIR/orchestra/cli.py"; then
+    echo "✓ Antigravity global rules path is ~/.gemini/AGENTS.md (official standalone)"
+else
+    echo "❌ Antigravity path regressed to antigravity-cli/rules (ignored by agy 1.6.x)"
     ERRORS=$((ERRORS + 1))
 fi
 
