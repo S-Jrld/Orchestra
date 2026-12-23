@@ -13,7 +13,7 @@ Usage: $(basename "$0") [target] [options]
 
 Targets:
   opencode      Install Orchestra as the global OpenCode constitution and single primary agent
-  skill <id>    Install one additional skill on demand into the global OpenCode skills dir
+  skill <id> [target]  Install one additional skill on demand (opencode [default] or antigravity)
   antigravity   Install Orchestra rules to ~/.gemini/antigravity-cli/ and skills to .agents/skills/
   project <dir> Install Orchestra into a specific project repository
   uninstall <opencode|antigravity>  Safely remove Orchestra configurations
@@ -37,8 +37,16 @@ EOF
 # validate.sh parses this list to enforce the always-loaded token budget.
 CORE_SKILLS=(
     caveman ponytail orchestra orchestra-router prompt-translator
-    superpowers tdd diagnosing-bugs domain-modeling impeccable
+    superpowers tdd domain-modeling impeccable
     ui_ux_pro_max chrome_devtools speckit handoff
+)
+
+# Antigravity global skills subset installed into ~/.gemini/config/skills/ (ADR-0004).
+# Sized from 0->1->2 empirical probe (~64t/skill marginal, ~0t fixed header).
+# Fills gaps vs agy builtins (routing, TDD, cross-host checkpoint handoff);
+# stays <=200t @chars/3.2 (3 skills ~= 171-192t real).
+AGY_GLOBAL_SKILLS=(
+    orchestra-router tdd handoff
 )
 
 TARGET="${1:-help}"
@@ -214,7 +222,15 @@ NODEEOF
 
     skill)
         SKILL_ID="$ARG2"
-        DEST_DIR="$HOME/.config/opencode"
+        SKILL_TARGET="${ARG3:-opencode}"
+        if [ "$SKILL_TARGET" == "--dry-run" ]; then
+            SKILL_TARGET="opencode"
+        fi
+        if [ "$SKILL_TARGET" == "antigravity" ] || [ "$SKILL_TARGET" == "agy" ]; then
+            DEST_DIR="$HOME/.gemini/config"
+        else
+            DEST_DIR="$HOME/.config/opencode"
+        fi
         if [ -z "$SKILL_ID" ] || [ ! -f "$SCRIPT_DIR/skills/$SKILL_ID/SKILL.md" ]; then
             echo "Error: no such skill '$SKILL_ID'. Available: $(ls "$SCRIPT_DIR/skills" | tr '\n' ' ')"
             exit 1
@@ -223,7 +239,7 @@ NODEEOF
         if [ "$DRY_RUN" = false ]; then
             rm -rf "$DEST_DIR/skills/$SKILL_ID"
             cp -r "$SCRIPT_DIR/skills/$SKILL_ID" "$DEST_DIR/skills/"
-            echo "✓ Installed skill $SKILL_ID -> $DEST_DIR/skills/$SKILL_ID (catalog tax +~35t/session)"
+            echo "✓ Installed skill $SKILL_ID -> $DEST_DIR/skills/$SKILL_ID"
         else
             echo "[DRY-RUN] copy skill $SKILL_ID -> $DEST_DIR/skills/"
         fi
@@ -247,7 +263,50 @@ NODEEOF
             fi
         fi
         safe_copy "$SCRIPT_DIR/AGENTS.md" "$GLOBAL_RULES"
-        echo "✓ Orchestra constitution copied to $GLOBAL_RULES."
+        safe_copy "$SCRIPT_DIR/ORCHESTRATOR.md" "$DEST_DIR/ORCHESTRATOR.md"
+        safe_mkdir "$DEST_DIR/protocols"
+        safe_mkdir "$DEST_DIR/templates"
+        for p_file in "$SCRIPT_DIR"/protocols/*.md; do
+            safe_copy "$p_file" "$DEST_DIR/protocols/"
+        done
+        for t_file in "$SCRIPT_DIR"/templates/*.md; do
+            safe_copy "$t_file" "$DEST_DIR/templates/"
+        done
+        echo "✓ Orchestra constitution copied to $GLOBAL_RULES (+ lazy ORCHESTRATOR.md, protocols/, templates/)."
+
+        # Install probe-sized global skills subset into ~/.gemini/config/skills/ (ADR-0004).
+        # Prune ONLY repo-shipped non-subset skills; user-authored skills stay.
+        AGY_SKILLS_DIR="$HOME/.gemini/config/skills"
+        safe_mkdir "$AGY_SKILLS_DIR"
+        for s_name in "${AGY_GLOBAL_SKILLS[@]}"; do
+            s_dir="$SCRIPT_DIR/skills/$s_name"
+            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                if [ "$DRY_RUN" = false ]; then
+                    rm -rf "$AGY_SKILLS_DIR/$s_name"
+                    cp -r "$s_dir" "$AGY_SKILLS_DIR/"
+                else
+                    echo "[DRY-RUN] copy agy global skill $s_name -> $AGY_SKILLS_DIR/"
+                fi
+            fi
+        done
+        for s_dir in "$SCRIPT_DIR"/skills/*; do
+            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                s_name=$(basename "$s_dir")
+                case " ${AGY_GLOBAL_SKILLS[*]} " in
+                    *" $s_name "*) continue ;;
+                esac
+                if [ -d "$AGY_SKILLS_DIR/$s_name" ]; then
+                    if [ "$DRY_RUN" = false ]; then
+                        rm -rf "$AGY_SKILLS_DIR/$s_name"
+                        echo "  pruned non-subset agy skill $s_name (reinstall: $0 skill $s_name antigravity)"
+                    else
+                        echo "[DRY-RUN] prune non-subset agy skill $s_name from $AGY_SKILLS_DIR/"
+                    fi
+                fi
+            fi
+        done
+        echo "✓ Installed AGY_GLOBAL_SKILLS (${AGY_GLOBAL_SKILLS[*]}) -> $AGY_SKILLS_DIR"
+
         LEGACY_RULES="$HOME/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md"
         if [ -f "$LEGACY_RULES" ]; then
             if [ "$DRY_RUN" = false ]; then
@@ -362,6 +421,19 @@ NODEEOF
                 fi
             elif [ -f "$GLOBAL_RULES" ]; then
                 echo "✓ Left $GLOBAL_RULES untouched (not Orchestra-owned)"
+            fi
+            rm -f "$HOME/.gemini/ORCHESTRATOR.md"
+            AGY_SKILLS_DIR="$HOME/.gemini/config/skills"
+            if [ -d "$AGY_SKILLS_DIR" ]; then
+                for s_dir in "$SCRIPT_DIR"/skills/*; do
+                    if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                        s_name=$(basename "$s_dir")
+                        if [ -d "$AGY_SKILLS_DIR/$s_name" ]; then
+                            rm -rf "$AGY_SKILLS_DIR/$s_name"
+                            echo "✓ Removed Orchestra skill $s_name from $AGY_SKILLS_DIR"
+                        fi
+                    fi
+                done
             fi
             rm -f "$HOME/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md"
             echo "✓ Removed legacy $HOME/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md"

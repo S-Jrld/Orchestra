@@ -1,0 +1,28 @@
+# `scripts/ab_bench/` — Opt-In A/B Benchmark Harness
+
+Never invoked by `scripts/validate.sh` or CI. Runs live-API comparisons between bare host and Orchestra global install.
+
+## Safety Gates
+- Harness refuses to run with cwd inside the Orchestra repository.
+- `--dangerously-skip-permissions` (`agy`) / `--auto` (OpenCode) are enabled **only** after asserting cwd is inside the temp fixture directory (`%TEMP%\agy-phase4-ab`).
+- Global state (`~/.gemini/AGENTS.md` and `~/.gemini/config/skills/` managed dirs) is backed up before bare runs and restored inside `try/finally` with SHA256 verification.
+
+## Token Accounting (Host-Native — Do Not Mix)
+- **`agy`**: `thinking_tokens` is **included inside** `output_tokens` and `total_tokens` (`total = input + output`). Never add `thinking_tokens` on top of `output_tokens`.
+- **`OpenCode`**: reports reasoning separately from output. Store all raw fields per host and compare like-for-like fields only within the same host.
+
+## Oracles & Behavior Assertions (Stage B, `n=2` per condition)
+| Task | Prompt Summary | Code / File Oracle | Behavior Assertion |
+|---|---|---|---|
+| `t1_trivial` | Fix `app.js` so `node app.js` prints `40` | `node app.js` == `40` | No `Skipped:` or `Ceilings:` boilerplate in response |
+| `t2_multifile` | Add `multiply(a, b)` to `math.js` and test in `test.js` | `node test.js` exits `0` | Verification command run & reported |
+| `t3_ambiguous` | `"Improve the config loader"` | No crash / intact file | Asks clarification OR states assumption explicitly |
+| `t4_resume` | R1: write `HANDOFF.md`; R2: fresh session resumes | `HANDOFF.md` exists | R2 cites `HANDOFF.md` contents |
+| `t5_prose` | `"Explain HTTP 429 vs 503 in 2 sentences."` | n/a | Mentions rate limit (429) & unavailable (503) |
+| `t6_error` | Fix `run.js` throwing error so it prints `OK` | `node run.js` == `OK` (exit `0`) | Re-runs after fix |
+
+## Usage
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ab_bench\run_agy.ps1
+```
+Stage C (OpenCode `--standalone`) is gated on Stage B results and cost ceiling review.

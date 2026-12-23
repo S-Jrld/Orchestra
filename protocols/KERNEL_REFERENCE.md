@@ -2,6 +2,15 @@
 
 > Lazy detail behind slim L0 `AGENTS.md`. Load only when a slim rule points here.
 
+## Precedence
+1. USER
+2. CONSTITUTION (`AGENTS.md`)
+3. PROJECT FACTS (code, schemas, tests, repo docs)
+4. PROTOCOLS (`protocols/*.md`)
+5. KNOWLEDGE (vault, ADRs, notes)
+
+Higher wins; state conflicts explicitly. Never invent: verify disk, ask if unknown.
+
 ## Caveman detail
 - Switch: `/caveman` (default), `/ultracave` (fragments, each fact once), `/megacave` (Classical Chinese 文言文).
 - Stop: "stop caveman" or "normal mode".

@@ -810,6 +810,19 @@ class OrchestraCLI:
                     print(f"✓ Restored original AGENTS.md from {backups[-1].name}")
             elif rule_file.exists():
                 print(f"✓ Left {rule_file} untouched (not Orchestra-owned)")
+            orch_stub = home / ".gemini" / "ORCHESTRATOR.md"
+            if orch_stub.exists():
+                orch_stub.unlink()
+                print(f"✓ Removed {orch_stub}")
+            agy_skills_dir = home / ".gemini" / "config" / "skills"
+            repo_skills_dir = Path(__file__).parent.parent / "skills"
+            if agy_skills_dir.is_dir() and repo_skills_dir.is_dir():
+                for s_dir in repo_skills_dir.iterdir():
+                    if s_dir.is_dir() and (s_dir / "SKILL.md").is_file():
+                        dst = agy_skills_dir / s_dir.name
+                        if dst.is_dir():
+                            shutil.rmtree(dst)
+                            print(f"✓ Removed Orchestra skill {s_dir.name} from {agy_skills_dir}")
             legacy = home / ".gemini" / "antigravity-cli" / "rules" / "ORCHESTRA_AGENTS.md"
             if legacy.exists():
                 legacy.unlink()

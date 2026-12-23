@@ -111,11 +111,15 @@ done < <(find "$ROOT_DIR" -name "*.md" -not -path "*/.git/*" -not -path "*/.agen
 
 echo ""
 echo "=== 4. Token Footprint & Line Counts ==="
-tok_of() { c=$(wc -c < "$1"); echo $((c / 4)); }
+tok4_of() { c=$(wc -c < "$1"); echo $((c / 4)); }
+tok32_of() { c=$(wc -c < "$1"); echo $(((c * 10 + 31) / 32)); }
+bytes_of() { wc -c < "$1" | tr -d ' '; }
 for check_file in "AGENTS.md" "ORCHESTRATOR.md"; do
     lines=$(wc -l < "$ROOT_DIR/$check_file")
-    tokens=$(tok_of "$ROOT_DIR/$check_file")
-    echo "  $check_file: $lines lines (~$tokens tokens, chars/4)"
+    bytes=$(bytes_of "$ROOT_DIR/$check_file")
+    t4=$(tok4_of "$ROOT_DIR/$check_file")
+    t32=$(tok32_of "$ROOT_DIR/$check_file")
+    echo "  $check_file: $lines lines, ${bytes}B (~${t4}t @chars/4, ~${t32}t @chars/3.2)"
     if [ "$lines" -gt 90 ]; then
         echo "  ❌ $check_file exceeds 90 lines bound ($lines lines)"
         ERRORS=$((ERRORS + 1))
@@ -123,35 +127,42 @@ for check_file in "AGENTS.md" "ORCHESTRATOR.md"; do
 done
 
 echo ""
-echo "=== 4b. Always-Loaded Token Budget (ADR-0003) ==="
-# Fixed per-session surface: L0 + L1 stub + primary agent + core skill catalog
-# (35t/skill allowance for the host-injected name+description listing).
-AGENTS_TOK=$(tok_of "$ROOT_DIR/AGENTS.md")
-ORCH_TOK=$(tok_of "$ROOT_DIR/ORCHESTRATOR.md")
-PRIMARY_TOK=$(tok_of "$ROOT_DIR/agents/orchestra.md")
+echo "=== 4b. Per-Host Always-Loaded Byte Budgets (ADR-0004) ==="
+# Host-agnostic byte caps (enforceable); dual-divisor token estimates reported.
+# Derivation:
+#   - agy surface: AGENTS.md (<=1600B) + AGY_GLOBAL_SKILLS frontmatter (max of desc/whole-FM)
+#     Total cap: <=2250B (~703t @chars/3.2, matching <=700t target from 0->1->2 probe).
+#   - OpenCode surface: AGENTS (<=1600B) + ORCHESTRATOR (<=1200B) + primary (<=1300B)
+#     + CORE_SKILLS description bytes. Total cap: <=6200B.
+AGENTS_B=$(bytes_of "$ROOT_DIR/AGENTS.md")
+ORCH_B=$(bytes_of "$ROOT_DIR/ORCHESTRATOR.md")
+PRIMARY_B=$(bytes_of "$ROOT_DIR/agents/orchestra.md")
+
+if [ "$AGENTS_B" -gt 1600 ]; then
+    echo "  ❌ AGENTS.md exceeds 1600B cap (${AGENTS_B}B); move detail to protocols/KERNEL_REFERENCE.md"
+    ERRORS=$((ERRORS + 1))
+fi
+if [ "$ORCH_B" -gt 1200 ]; then
+    echo "  ❌ ORCHESTRATOR.md exceeds 1200B stub cap (${ORCH_B}B); move table to skills/orchestra-router/"
+    ERRORS=$((ERRORS + 1))
+fi
+if [ "$PRIMARY_B" -gt 1300 ]; then
+    echo "  ❌ agents/orchestra.md exceeds 1300B cap (${PRIMARY_B}B)"
+    ERRORS=$((ERRORS + 1))
+fi
+
+fm_bytes_of() {
+    awk 'BEGIN{fm=0} /^---/{fm++; next} fm==1{print} fm==2{exit}' "$1" | wc -c | tr -d ' '
+}
+desc_bytes_of() {
+    awk 'BEGIN{fm=0} /^---/{fm++; next} fm==1{print} fm==2{exit}' "$1" \
+        | awk '/^description:/{sub(/^description:[[:space:]]*/, ""); grab=1; print; next} grab && /^[A-Za-z_-]+:/{grab=0} grab{print}' \
+        | tr -d '\r' | wc -c | tr -d ' '
+}
+
 CORE_SKILLS=$(awk '/^CORE_SKILLS=\(/{flag=1; next} flag && /^\)/{flag=0} flag' "$ROOT_DIR/scripts/install.sh")
 CORE_COUNT=$(echo "$CORE_SKILLS" | wc -w)
-CATALOG_TOK=$((CORE_COUNT * 35))
-ALWAYS_TOK=$((AGENTS_TOK + ORCH_TOK + PRIMARY_TOK + CATALOG_TOK))
-echo "  AGENTS.md ~${AGENTS_TOK}t + ORCHESTRATOR.md ~${ORCH_TOK}t + agents/orchestra.md ~${PRIMARY_TOK}t + catalog (${CORE_COUNT} core skills × 35t) ~${CATALOG_TOK}t = ~${ALWAYS_TOK}t"
-if [ "$AGENTS_TOK" -gt 750 ]; then
-    echo "  ❌ AGENTS.md exceeds 750t slim-kernel cap (${AGENTS_TOK}t); move detail to protocols/KERNEL_REFERENCE.md"
-    ERRORS=$((ERRORS + 1))
-fi
-if [ "$ORCH_TOK" -gt 400 ]; then
-    echo "  ❌ ORCHESTRATOR.md exceeds 400t stub cap (${ORCH_TOK}t); move table to skills/orchestra-router/"
-    ERRORS=$((ERRORS + 1))
-fi
-if [ "$PRIMARY_TOK" -gt 550 ]; then
-    echo "  ❌ agents/orchestra.md exceeds 550t cap (${PRIMARY_TOK}t)"
-    ERRORS=$((ERRORS + 1))
-fi
-if [ "$ALWAYS_TOK" -gt 1800 ]; then
-    echo "  ❌ Always-loaded budget exceeded: ~${ALWAYS_TOK}t > 1800t (ADR-0003); slim files or shrink CORE_SKILLS in install.sh"
-    ERRORS=$((ERRORS + 1))
-else
-    echo "  ✓ Always-loaded budget OK: ~${ALWAYS_TOK}t ≤ 1800t"
-fi
+CORE_DESC_B=0
 for s_name in $CORE_SKILLS; do
     s_file="$ROOT_DIR/skills/$s_name/SKILL.md"
     if [ ! -f "$s_file" ]; then
@@ -159,12 +170,16 @@ for s_name in $CORE_SKILLS; do
         ERRORS=$((ERRORS + 1))
         continue
     fi
-    s_tok=$(tok_of "$s_file")
-    if [ "$s_tok" -gt 2500 ]; then
-        echo "  ❌ Core skill $s_name body ~${s_tok}t exceeds 2500t cap; split into references/ or drop from CORE_SKILLS"
+    d_b=$(desc_bytes_of "$s_file")
+    CORE_DESC_B=$((CORE_DESC_B + d_b))
+    s_b=$(bytes_of "$s_file")
+    s_t4=$((s_b / 4))
+    s_t32=$(((s_b * 10 + 31) / 32))
+    if [ "$s_b" -gt 10000 ]; then
+        echo "  ❌ Core skill $s_name body ${s_b}B (~${s_t4}t @4 / ~${s_t32}t @3.2) exceeds 10000B cap"
         ERRORS=$((ERRORS + 1))
-    elif [ "$s_tok" -gt 1000 ]; then
-        echo "  ⚠️ Core skill $s_name body ~${s_tok}t > 1000t (split into references/ when touching it)"
+    elif [ "$s_b" -gt 4000 ]; then
+        echo "  ⚠️ Core skill $s_name body ${s_b}B (~${s_t4}t @4 / ~${s_t32}t @3.2) > 4000B soft cap"
     fi
     d_words=$(awk 'BEGIN{fm=0} /^---/{fm++; next} fm==1{print} fm==2{exit}' "$s_file" | awk '/^description:/{grab=1} grab && /^[A-Za-z_-]+:/ && !/^description:/{grab=0} grab' | wc -w)
     if [ "$d_words" -gt 42 ]; then
@@ -172,6 +187,41 @@ for s_name in $CORE_SKILLS; do
         ERRORS=$((ERRORS + 1))
     fi
 done
+
+AGY_SKILLS=$(awk '/^AGY_GLOBAL_SKILLS=\(/{flag=1; next} flag && /^\)/{flag=0} flag' "$ROOT_DIR/scripts/install.sh")
+AGY_COUNT=$(echo "$AGY_SKILLS" | wc -w)
+AGY_DESC_B=0
+AGY_FM_B=0
+for s_name in $AGY_SKILLS; do
+    s_file="$ROOT_DIR/skills/$s_name/SKILL.md"
+    if [ ! -f "$s_file" ]; then
+        echo "  ❌ AGY global skill missing SKILL.md: $s_name"
+        ERRORS=$((ERRORS + 1))
+        continue
+    fi
+    AGY_DESC_B=$((AGY_DESC_B + $(desc_bytes_of "$s_file")))
+    AGY_FM_B=$((AGY_FM_B + $(fm_bytes_of "$s_file")))
+done
+AGY_CAT_B=$AGY_DESC_B
+if [ "$AGY_FM_B" -gt "$AGY_CAT_B" ]; then AGY_CAT_B=$AGY_FM_B; fi
+AGY_TOTAL_B=$((AGENTS_B + AGY_CAT_B))
+OC_TOTAL_B=$((AGENTS_B + ORCH_B + PRIMARY_B + CORE_DESC_B))
+
+echo "  [agy]      AGENTS ${AGENTS_B}B + AGY_GLOBAL_SKILLS (${AGY_COUNT}: desc=${AGY_DESC_B}B, fm=${AGY_FM_B}B, max=${AGY_CAT_B}B) = ${AGY_TOTAL_B}B (~$((AGY_TOTAL_B / 4))t @4 / ~$(((AGY_TOTAL_B * 10 + 31) / 32))t @3.2)"
+if [ "$AGY_TOTAL_B" -gt 2250 ]; then
+    echo "  ❌ agy budget exceeded: ${AGY_TOTAL_B}B > 2250B (ADR-0004)"
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  ✓ agy budget OK: ${AGY_TOTAL_B}B <= 2250B"
+fi
+
+echo "  [opencode] AGENTS ${AGENTS_B}B + ORCH ${ORCH_B}B + PRIMARY ${PRIMARY_B}B + CORE_SKILLS (${CORE_COUNT}: desc=${CORE_DESC_B}B) = ${OC_TOTAL_B}B (~$((OC_TOTAL_B / 4))t @4 / ~$(((OC_TOTAL_B * 10 + 31) / 32))t @3.2)"
+if [ "$OC_TOTAL_B" -gt 6200 ]; then
+    echo "  ❌ OpenCode budget exceeded: ${OC_TOTAL_B}B > 6200B (ADR-0004)"
+    ERRORS=$((ERRORS + 1))
+else
+    echo "  ✓ OpenCode budget OK: ${OC_TOTAL_B}B <= 6200B"
+fi
 
 echo ""
 echo "=== 5. Validating Context Handoff Artifacts ==="
