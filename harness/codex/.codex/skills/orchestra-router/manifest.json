@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "id": "orchestra-router",
+  "name": "Orchestra Router (full)",
+  "version": "1.0.0",
+  "kind": "task-leaf",
+  "summary": "Full Orchestra task routing table. Load when intent ambiguous, tier Complex/Architectural, or multiple skills plausible.",
+  "source": {
+    "repo": "https://github.com/S-Jrld/Orchestra",
+    "revision": "v1.1.0",
+    "license": "MIT"
+  },
+  "triggers": {
+    "intents": ["routing", "task classification", "skill selection"],
+    "keywords": ["route", "which skill", "tier", "orchestrator"],
+    "command_triggers": ["/route"]
+  },
+  "capabilities": ["task_routing", "skill_resolution"],
+  "dependencies": [],
+  "conflicts": [],
+  "resources": {
+    "instruction_file": "SKILL.md"
+  },
+  "compatibility": {
+    "opencode": true,
+    "antigravity": true
+  },
+  "execution": {
+    "tier": "Normal",
+    "estimated_tokens": 1500,
+    "requires_network": false,
+    "requires_shell": false
+  },
+  "security": {
+    "risk_level": "low",
+    "read_only": true,
+    "requires_approval": false
+  }
+}

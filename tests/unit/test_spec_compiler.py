@@ -138,12 +138,23 @@ class TestCLISpecCommands(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
-        # copy schemas to temp root
+        # copy schemas and bin/orch to temp root (verification runs in workspace root)
         repo_root = Path(__file__).parent.parent.parent
         schemas_dst = self.root / "schemas"
         schemas_dst.mkdir(parents=True, exist_ok=True)
         for s in (repo_root / "schemas").glob("*.json"):
             (schemas_dst / s.name).write_text(s.read_text())
+        bin_dst = self.root / "bin"
+        bin_dst.mkdir(parents=True, exist_ok=True)
+        dst_orch = bin_dst / "orch"
+        dst_orch.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, sys\n"
+            f"sys.path.insert(0, {str(repo_root)!r})\n"
+            "from orchestra.cli import main\n"
+            "raise SystemExit(main())\n"
+        )
+        dst_orch.chmod(0o755)
 
         self.cli = OrchestraCLI(workspace_root=self.root)
 

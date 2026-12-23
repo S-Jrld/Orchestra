@@ -109,17 +109,7 @@ alwaysApply: true
         contract: TaskContract,
         context: Dict[str, str],
     ) -> StructuredResult:
-        return StructuredResult(
-            schema_version="1.0.0",
-            task_id=contract.task_id,
-            step_id=step.id,
-            agent_role=step.agent_role,
-            status="succeeded",
-            summary=f"Step '{step.name}' prepared for Cursor agent role '{step.agent_role}'",
-            changed_files=step.target_files,
-            verification_evidence=f"Cursor rule set verified for step '{step.id}'.",
-            token_usage={"input_tokens": 400, "output_tokens": 150, "total_tokens": 550},
-        )
+        raise NotImplementedError("Cursor adapter invoke_step is not implemented; use antigravity/opencode/mock")
 
     def cancel(self, run_id: str) -> None:
         pass

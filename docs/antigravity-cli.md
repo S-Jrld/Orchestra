@@ -5,7 +5,8 @@ Orchestra integrates natively with the Google Antigravity CLI (`agy`) and Antigr
 ## Integration Locations
 - **Workspace Skills**: `.agents/skills/<skill_name>/SKILL.md`
 - **Workspace Rules**: `AGENTS.md` and `.agents/rules/*.md`
-- **Global Rules**: `~/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md`
+- **Global Rules**: `~/.gemini/AGENTS.md` (standalone, always-on; per <https://antigravity.google/docs/rules>)
+- **Global Skills Subset**: `~/.gemini/config/skills/<skill_name>/SKILL.md` (probe-sized: `orchestra-router`, `tdd`, `handoff`; others via `bash scripts/install.sh skill <id> antigravity`)
 - **Plugin Packaging**: `.agents/plugins/orchestra/plugin.json`
 
 ## Installation

@@ -82,6 +82,26 @@ class TestWriteLoadValidate(HandoffCase):
         h.meta["trigger_tier"] = "bogus"
         self.assertTrue(any("trigger_tier" in e for e in validate_handoff(h)))
 
+    def test_validate_preserves_leading_zero_numeric_sha(self):
+        path = write_handoff(self.root)
+        sidecar_path = path.with_suffix(".json")
+        raw_md = path.read_text(encoding="utf-8")
+        sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+        old_head = sidecar["head"]
+        old_dirty = sidecar["dirty_snapshot_sha"]
+        sidecar["head"] = "0123456"
+        sidecar["dirty_snapshot_sha"] = "0000789"
+        sidecar_path.write_text(json.dumps(sidecar), encoding="utf-8")
+        raw_md = raw_md.replace(f"head: {old_head}", "head: 0123456", 1)
+        raw_md = raw_md.replace(
+            f"dirty_snapshot_sha: {old_dirty}", "dirty_snapshot_sha: 0000789", 1
+        )
+        path.write_text(raw_md, encoding="utf-8")
+        loaded = load_handoff(path)
+        self.assertEqual(loaded.meta["head"], "0123456")
+        self.assertEqual(loaded.meta["dirty_snapshot_sha"], "0000789")
+        self.assertEqual(validate_handoff(loaded), [])
+
 
 class TestVerify(HandoffCase):
     def test_verify_ok_immediately_then_dirty_detected(self):

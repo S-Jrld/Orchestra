@@ -98,6 +98,10 @@ class OrchestraCLI:
         wf_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude", "codex"])
         wf_run.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
                             help="How to answer mid-task choice gates (auto: terminal on a TTY, else gate policy)")
+        wf_run.add_argument("--interactive", action="store_true",
+                            help="Batch pending choice gates in-run instead of exiting early")
+        wf_run.add_argument("--max-tokens", type=int, default=None,
+                            help="Override hard total token ceiling for this run")
 
         # spec
         spec_parser = subparsers.add_parser("spec", parents=[base_parser], help="Spec-Driven Development (Spec Kit) operations")
@@ -387,6 +391,7 @@ class OrchestraCLI:
                 target_files=s.get("target_files", []),
                 verification_command=s.get("verification_command"),
                 choice_gate=ChoiceGate.from_dict(s["choice_gate"]) if s.get("choice_gate") else None,
+                post_choice_gate=ChoiceGate.from_dict(s["post_choice_gate"]) if s.get("post_choice_gate") else None,
             )
             for s in data["steps"]
         ]
@@ -403,9 +408,9 @@ class OrchestraCLI:
 
     def _build_adapter(self, name: str):
         if name == "opencode":
-            return OpenCodeAdapter()
+            return OpenCodeAdapter(workspace_root=str(self.workspace_root))
         if name == "antigravity":
-            return AntigravityAdapter()
+            return AntigravityAdapter(str(self.workspace_root))
         if name == "cursor":
             return CursorAdapter()
         if name == "claude":
@@ -456,10 +461,22 @@ class OrchestraCLI:
             adapter = self._build_adapter(args.adapter)
 
             profile = BudgetProfileManager.get_profile(wf.tier.value)
+            max_tok_override = getattr(args, "max_tokens", None)
+            if max_tok_override is not None:
+                profile.max_total_tokens = max_tok_override
             b_mgr = BudgetManager(profile)
             sec = SecurityPolicyEngine(self.workspace_root)
-            provider = self._make_choice_provider(getattr(args, "choice_mode", "auto"), args.adapter)
-            engine = WorkflowEngine(wf, adapter, self.state_manager, b_mgr, sec, choice_provider=provider)
+            choice_mode = getattr(args, "choice_mode", "auto")
+            provider = self._make_choice_provider(choice_mode, args.adapter)
+            batch_provider = None
+            if getattr(args, "interactive", False) and provider is not None:
+                def _batch(pending, _p=provider):
+                    return {s.id: _p(g, s) for s, g in pending}
+                batch_provider = _batch
+            engine = WorkflowEngine(
+                wf, adapter, self.state_manager, b_mgr, sec,
+                choice_provider=provider, batch_choice_provider=batch_provider,
+            )
 
             record = engine.run(task_description=wf.name)
             if args.json:
@@ -798,10 +815,48 @@ class OrchestraCLI:
             print(f"✅ Uninstalled Orchestra configuration from OpenCode.")
             return 0
         elif target == "antigravity":
-            rule_file = home / ".gemini" / "antigravity-cli" / "rules" / "ORCHESTRA_AGENTS.md"
-            if rule_file.exists():
+            # Official standalone global rules path: ~/.gemini/AGENTS.md
+            # (antigravity.google/docs/rules). Legacy antigravity-cli/rules path ignored.
+            rule_file = home / ".gemini" / "AGENTS.md"
+            if rule_file.exists() and "ORCHESTRA KERNEL" in rule_file.read_text(encoding="utf-8", errors="ignore"):
                 rule_file.unlink()
                 print(f"✓ Removed {rule_file}")
+                backups = sorted((home / ".gemini").glob("AGENTS.md.bak.*"))
+                if backups:
+                    shutil.copy2(backups[-1], rule_file)
+                    print(f"✓ Restored original AGENTS.md from {backups[-1].name}")
+            elif rule_file.exists():
+                print(f"✓ Left {rule_file} untouched (not Orchestra-owned)")
+            orch_stub = home / ".gemini" / "ORCHESTRATOR.md"
+            if orch_stub.exists():
+                orch_stub.unlink()
+                print(f"✓ Removed {orch_stub}")
+            repo_root = Path(__file__).parent.parent
+            for sub in ("protocols", "templates"):
+                dst_dir = home / ".gemini" / sub
+                src_dir = repo_root / sub
+                if dst_dir.is_dir() and src_dir.is_dir():
+                    for src_file in src_dir.glob("*.md"):
+                        dst_file = dst_dir / src_file.name
+                        if dst_file.is_file():
+                            dst_file.unlink()
+                            print(f"✓ Removed {dst_file}")
+                    if not any(dst_dir.iterdir()):
+                        dst_dir.rmdir()
+                        print(f"✓ Removed empty {dst_dir}")
+            agy_skills_dir = home / ".gemini" / "config" / "skills"
+            repo_skills_dir = repo_root / "skills"
+            if agy_skills_dir.is_dir() and repo_skills_dir.is_dir():
+                for s_dir in repo_skills_dir.iterdir():
+                    if s_dir.is_dir() and (s_dir / "SKILL.md").is_file():
+                        dst = agy_skills_dir / s_dir.name
+                        if dst.is_dir():
+                            shutil.rmtree(dst)
+                            print(f"✓ Removed Orchestra skill {s_dir.name} from {agy_skills_dir}")
+            legacy = home / ".gemini" / "antigravity-cli" / "rules" / "ORCHESTRA_AGENTS.md"
+            if legacy.exists():
+                legacy.unlink()
+                print(f"✓ Removed legacy {legacy}")
             print(f"✅ Uninstalled Orchestra configuration from Antigravity.")
             return 0
         elif target == "cursor":

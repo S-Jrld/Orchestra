@@ -129,6 +129,7 @@ class WorkflowStep:
     retry_limit: int = 2
     approval_gate: bool = False
     choice_gate: Optional[ChoiceGate] = None
+    post_choice_gate: Optional[ChoiceGate] = None
     budget_fraction: float = 1.0
     preconditions: List[str] = field(default_factory=list)
     postconditions: List[str] = field(default_factory=list)

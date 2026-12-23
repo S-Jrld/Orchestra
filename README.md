@@ -2,8 +2,7 @@
 
 > **Model-agnostic AI orchestration framework for high-discipline software engineering, deterministic workflows, and maximum token density.**
 
-[![Tests: 134 Passing](https://img.shields.io/badge/Tests-134%20Passing-brightgreen.svg)](#validation--automated-testing)
-[![Token Savings: 87.7%](https://img.shields.io/badge/Token%20Savings-87.7%25-blueviolet.svg)](#token-economy--context-tiering)
+[![Tests: 206 Passing](https://img.shields.io/badge/Tests-206%20Passing-brightgreen.svg)](#validation--automated-testing)
 [![Architecture: Single Primary Agent](https://img.shields.io/badge/Architecture-Single%20Primary%20Agent-orange.svg)](#single-primary-agent-architecture)
 [![Adapters: 5 Supported](https://img.shields.io/badge/Adapters-Antigravity%20%7C%20OpenCode%20%7C%20Cursor%20%7C%20Claude%20%7C%20Mock-blue.svg)](#client-adapters)
 [![Dependencies: Zero External Python](https://img.shields.io/badge/Python-Zero%20External%20Deps-brightgreen.svg)](#repository-structure)
@@ -32,7 +31,7 @@ Orchestra turns unstructured, multi-agent AI prompt chains into a **portable, ve
 | Capability | Typical Agent Setup | Orchestra |
 |---|---|---|
 | **Agent Surface** | Multiple exposed personas causing menu sprawl | **One primary agent (`@orchestra`)** coordinating hidden internal specialists |
-| **Context Loading** | Entire rulebooks and skill packs preloaded | **Strict 3-layer retrieval (`L0 -> L1 -> L2`)**: single active leaf per stage (`87.7%` avg savings) |
+| **Context Loading** | Entire rulebooks and skill packs preloaded | **Strict 3-layer retrieval (`L0 -> L1 -> L2`)**: single active leaf per stage |
 | **Voice & Code Engines** | Verbose prose and speculative abstractions | **Twin ambient engines**: [`caveman`](skills/caveman/SKILL.md) (terse output) + [`ponytail`](skills/ponytail/SKILL.md) (smallest diff) |
 | **Step Enforcement** | Agent skips steps or drifts mid-chat | **Checklist Lock** copies active steps before Step 1; `"new task"` resets stale L2 state |
 | **Subagent Reliability** | Resumes stale context; generic retry loops | **Pilot-first (`N >= 3`)**, **fresh subagent by default**, **failure-mode retry matrix** |
@@ -76,14 +75,14 @@ flowchart TD
 
 | Layer | File | Lifecycle | Purpose |
 |---|---|---|---|
-| **L0 Kernel** | [`AGENTS.md`](AGENTS.md) | Permanent (`84` lines) | Precedence, engineering contract, execution tiers, Caveman + Ponytail engines |
-| **L1 Router** | [`ORCHESTRATOR.md`](ORCHESTRATOR.md) | Transient (`53` lines) | Intent-to-leaf routing table, checklist lock, single-leaf constraint |
+| **L0 Kernel** | [`AGENTS.md`](AGENTS.md) | Permanent (`25` lines) | Precedence, engineering contract, execution tiers, Caveman + Ponytail engines |
+| **L1 Router** | [`ORCHESTRATOR.md`](ORCHESTRATOR.md) | Transient (`12` lines) | Intent-to-leaf routing table, checklist lock, single-leaf constraint |
 | **L2 Leaf** | [`skills/<id>/SKILL.md`](skills/) | One at a time | Domain-specific guidance or protocol (`protocols/`) loaded strictly on match |
 | **L3 Artifacts** | [`templates/`](templates/) | Task-scoped | [`ACTIVE_TASK.md`](templates/ACTIVE_TASK.md), [`EXECUTION_BRIEF.md`](templates/EXECUTION_BRIEF.md), [`ADR_TEMPLATE.md`](templates/ADR_TEMPLATE.md), `decisions.tsv` |
 
-Measured with `./bin/orch benchmark` across all `7` repository benchmark scenarios:
+Internal context-size estimate from `./bin/orch benchmark` across all `7` repository benchmark scenarios. The baseline is a `26,903t` monolith rulebook, not a bare host agent, so these figures are not savings versus bare. Measured host A/B (`scripts/ab_bench/results-2026-12-23.md`, agy, 2026-12-23): always-on floor `+615t`, simple-task total `+10.44%` (`+3.82%` ex-outliers). Phase 3 complex-task A/B (`scripts/ab_bench/results-complex-2026-12-23.md`, agy, n=2): bare 9/10 pass, slim_agents 8/10, orch_full 8/10 — no pass advantage for always-on conditions; tokens/pass bare 32,432, slim_agents 29,972, orch_full 36,305. Default installs are now `--opt-in` (zero ambient load); opt-in workflow execution and OpenCode Stage C remain unmeasured.
 
-| Scenario | Tier | Baseline | Orchestra Tiered | Savings | Status |
+| Scenario | Tier | Baseline | Orchestra Tiered | vs Monolith Baseline | Status |
 |---|---|---:|---:|---:|:---:|
 | Documentation Typo Fix | `Tiny` | 26,903 | 3,169 | **-88.2%** | PASS |
 | Normal Feature TDD | `Complex` | 26,903 | 3,169 | **-88.2%** | PASS |
@@ -210,7 +209,7 @@ bash scripts/validate.sh
 # 2. Skill manifest Draft 2020-12 validation
 ./bin/orch skills validate
 
-# 3. Full automated suite (134 unit, integration, adapter, regression, and benchmark tests)
+# 3. Full automated suite (206 unit, integration, adapter, regression, and benchmark tests)
 PYTHONPATH=. python3 -m unittest discover -s tests -p "test_*.py" -v
 
 # 4. Token-efficiency benchmark

@@ -28,7 +28,7 @@ class TestCodexAdapter(unittest.TestCase):
         adapter = CodexAdapter()
         self.assertEqual(adapter.get_name(), "codex")
         caps = adapter.get_capabilities()
-        self.assertTrue(caps["supports_choice_gate"])
+        self.assertFalse(caps["supports_choice_gate"])
         self.assertTrue(caps["supports_plugins"])
 
     def test_install_skills_writes_openai_yaml_gating(self):

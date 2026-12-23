@@ -34,7 +34,7 @@ class CodexAdapter(ClientAdapter):
             "supports_structured_output": False,
             "supports_plugins": True,  # Codex plugin marketplace
             "supports_usage_metrics": False,
-            "supports_choice_gate": True,  # Numbered-choice chat fallback
+            "supports_choice_gate": False,  # invoke_step not implemented
         }
 
     def validate_environment(self) -> Tuple[bool, List[str]]:
@@ -108,17 +108,7 @@ class CodexAdapter(ClientAdapter):
         contract: TaskContract,
         context: Dict[str, str],
     ) -> StructuredResult:
-        return StructuredResult(
-            schema_version="1.0.0",
-            task_id=contract.task_id,
-            step_id=step.id,
-            agent_role=step.agent_role,
-            status="succeeded",
-            summary=f"Step '{step.name}' prepared for Codex execution",
-            changed_files=step.target_files,
-            verification_evidence=f"Codex verified task '{contract.task_id}' with command: {contract.verification_command}",
-            token_usage={"input_tokens": 450, "output_tokens": 180, "total_tokens": 630},
-        )
+        raise NotImplementedError("Codex adapter invoke_step is not implemented; use antigravity/opencode/mock")
 
     def cancel(self, run_id: str) -> None:
         pass
