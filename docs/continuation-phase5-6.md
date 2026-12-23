@@ -123,7 +123,7 @@ Gate: `bash scripts/validate.sh` exit `0`, `CORE_SKILLS` count stays `13`, `AGY_
 Tasks:
 1. **Merged `orch setup` CLI wizard**: One interactive CLI command covering pstack (`models`/`budget`) + mattpocock (`tracker`/`labels`/`docs`), writing host config. CLI-only, zero prompt tax.
    - *Design decision required before coding*: confirm exact config file path and JSON/YAML schema for the wizard output (not yet specified in ADR or repo).
-2. **CI harness sync check**: Wire **`python3 scripts/generate_harness_trees.py --check`** into `.github/workflows/ci.yml` — the `--check` flag **already exists** (verified at `scripts/generate_harness_trees.py:157`, alongside `tests/regression/test_harness_sync.py`), it is simply missing from CI (which currently only runs `bash scripts/validate.sh`). Regenerate stale `harness/` snapshots if drift fails the check.
+2. **CI harness sync check**: **`python3 scripts/generate_harness_trees.py --check`** is wired into `.github/workflows/ci.yml` as its own step. The `--check` flag **already exists** (verified at `scripts/generate_harness_trees.py:157`, alongside `tests/regression/test_harness_sync.py`); CI also runs `bash scripts/validate.sh` and `unittest discover`, but neither enforced harness sync as a standalone gate. Regenerate stale `harness/` snapshots if drift fails the check.
 3. **Multi-model routing**: Document as skipped/deferred in `docs/rebuild-adoption-matrix.md` (hosts own model selection via `--model`/settings).
 
 Gate: `bash scripts/validate.sh` exit `0`, CI workflow valid, `python3 -m unittest tests/regression/test_regression.py tests/regression/test_harness_sync.py` green (when `python3` is available).

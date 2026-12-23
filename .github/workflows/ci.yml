@@ -30,6 +30,9 @@ jobs:
       - name: Validate Markdown Integrity & Token Bounds
         run: bash scripts/validate.sh
 
+      - name: Verify Generated Harness Trees Are In Sync
+        run: python3 scripts/generate_harness_trees.py --check
+
       - name: Verify CLI Health & Doctor
         run: |
           chmod +x bin/orch

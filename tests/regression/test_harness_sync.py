@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 class TestHarnessSync(unittest.TestCase):
     def test_committed_harness_trees_match_canonical(self):
         drift = check_harness_trees(ROOT)
-        self.assertEqual(drift, [], f"Harness drift detected (regenerate with scripts/generate-harness-trees.py): {drift[:10]}")
+        self.assertEqual(drift, [], f"Harness drift detected (regenerate with scripts/generate_harness_trees.py): {drift[:10]}")
 
     def test_doctor_reports_all_adapters(self):
         cli = OrchestraCLI(workspace_root=ROOT)
