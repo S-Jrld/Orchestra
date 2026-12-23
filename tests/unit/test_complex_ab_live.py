@@ -126,5 +126,70 @@ class TestRunLiveFake(unittest.TestCase):
             self.assertEqual((home / ".gemini" / "AGENTS.md").read_text(encoding="utf-8"), "original rules\n")
 
 
+def _fake_opencode(dirpath: Path) -> Path:
+    script = dirpath / "opencode"
+    script.write_text(
+        "#!/bin/sh\n"
+        'if [ -f "$HOME/.config/opencode/AGENTS.md" ]; then IN=5000; else IN=500; fi\n'
+        "cat <<EOF\n"
+        '{"type":"text","part":{"type":"text","text":"OK"}}\n'
+        '{"type":"step_finish","part":{"type":"step-finish","tokens":{'
+        '"input":$IN,"output":10,"reasoning":5,"cache":{"read":0,"write":0}}}}\n'
+        "EOF\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return script
+
+
+class TestRunLiveOpencodeFake(unittest.TestCase):
+    def _real_home(self, root: Path) -> Path:
+        home = root / "home"
+        cfg = home / ".config" / "opencode"
+        cfg.mkdir(parents=True)
+        (cfg / "opencode.jsonc").write_text(
+            '{"model": "opencode/fake-free", "small_model": "opencode/fake-free"}\n', encoding="utf-8")
+        (cfg / "AGENTS.md").write_text("real agents original\n", encoding="utf-8")
+        return home
+
+    def test_suite_conditions_and_real_config_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = self._real_home(root)
+            cli = _fake_opencode(root)
+            out = root / "oc.json"
+            code = rc.run_live_opencode(
+                home=home, cli_bin=cli, conditions=("bare", "orch_full"), runs=1,
+                max_tokens=1000000, out_path=out,
+            )
+            self.assertEqual(code, 0)
+            data = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(len(data["records"]), 10)
+            bare_inputs = {r["usage"]["input"] for r in data["records"] if r["condition"] == "bare"}
+            orch_inputs = {r["usage"]["input"] for r in data["records"] if r["condition"] == "orch_full"}
+            self.assertEqual(bare_inputs, {500})
+            self.assertEqual(orch_inputs, {5000})
+            self.assertTrue(data["restore_ok"])
+            cfg = home / ".config" / "opencode" / "AGENTS.md"
+            self.assertEqual(cfg.read_text(encoding="utf-8"), "real agents original\n")
+
+    def test_floor_probe_medians(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = self._real_home(root)
+            cli = _fake_opencode(root)
+            out = root / "floor.json"
+            code = rc.run_live_opencode(
+                home=home, cli_bin=cli, conditions=("bare", "slim_agents", "orch_full"),
+                runs=2, max_tokens=1000000, out_path=out, floor_probe=True,
+            )
+            self.assertEqual(code, 0)
+            data = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(data["floor"]["bare"]["median_input"], 500)
+            self.assertEqual(data["floor"]["slim_agents"]["median_input"], 5000)
+            self.assertEqual(data["floor"]["orch_full"]["median_input"], 5000)
+            self.assertTrue(data["restore_ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

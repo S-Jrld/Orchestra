@@ -155,5 +155,47 @@ class TestWorkflowEngine(unittest.TestCase):
         self.assertEqual(record.step_records[0].retry_count, 1)
 
 
+    def test_verification_runs_in_workspace_root(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "marker.txt").write_text("here\n", encoding="utf-8")
+            (root / "test_marker.py").write_text(
+                "import unittest\nfrom pathlib import Path\n"
+                "class TestMarker(unittest.TestCase):\n"
+                "    def test_marker_in_cwd(self):\n"
+                "        self.assertTrue(Path('marker.txt').exists())\n",
+                encoding="utf-8",
+            )
+            steps = [
+                WorkflowStep(
+                    id="cwd_step",
+                    name="Cwd Step",
+                    agent_role="tester",
+                    dependencies=[],
+                    verification_command="python3 -m unittest discover -s . -p 'test_*.py'",
+                    retry_limit=0,
+                ),
+            ]
+            wf = WorkflowDefinition(
+                schema_version="1.0.0",
+                id="test-cwd",
+                version="1.0.0",
+                name="Cwd Test",
+                description="Verification must run in workspace root",
+                tier=Tier.TINY,
+                steps=steps,
+                acceptance_criteria=[],
+            )
+            engine = WorkflowEngine(
+                wf, MockAdapter(), RunStateManager(root),
+                BudgetManager(BudgetProfileManager.get_profile(Tier.TINY.value)),
+                SecurityPolicyEngine(root),
+            )
+            record = engine.run(run_id="run_cwd_test")
+            self.assertEqual(record.status, RunStatus.SUCCEEDED)
+
+
 if __name__ == "__main__":
     unittest.main()

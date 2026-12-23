@@ -55,10 +55,8 @@ class TestClaudeAdapter(unittest.TestCase):
             acceptance_criteria=["Fails initially"],
             verification_command="pytest",
         )
-        res = adapter.invoke_step(step, contract, {})
-        self.assertEqual(res.status, "succeeded")
-        self.assertIn("token_usage", res.__dict__)
-        self.assertGreater(res.token_usage["total_tokens"], 0)
+        with self.assertRaises(NotImplementedError):
+            adapter.invoke_step(step, contract, {})
 
 
 if __name__ == "__main__":

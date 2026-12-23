@@ -13,7 +13,9 @@ import argparse
 import hashlib
 import json
 import re
+import os
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -555,10 +557,172 @@ def invoke_agy(cli_bin, workdir: Path, temp_root: Path, prompt: str, timeout: in
     }
 
 
-def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
-                 max_tokens: int, out_path: Path | None = None) -> int:
+def _parse_install_list(name: str) -> tuple[str, ...]:
+    text = (REPO_ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
+    m = re.search(rf"{name}=\((.*?)\)", text, re.S)
+    if not m:
+        raise RuntimeError(f"{name} not found in scripts/install.sh")
+    return tuple(m.group(1).split())
+
+
+def core_skills() -> tuple[str, ...]:
+    return _parse_install_list("CORE_SKILLS")
+
+
+class OpencodeIsolatedState:
+    """Per-condition isolated HOME for OpenCode runs (real config never moved).
+
+    bare = minimal jsonc only; slim_agents = + repo AGENTS.md;
+    orch_full = + ORCHESTRATOR.md, repo agents/*.md, CORE_SKILLS copies,
+    default_agent=orchestra. Restore = delete temp homes and verify the
+    real ~/.config/opencode/AGENTS.md is byte-identical to snapshot.
+    """
+
+    def __init__(self, real_home: Path):
+        self.real_home = real_home
+        self.real_config = real_home / ".config" / "opencode"
+        self.homes_root: Path | None = None
+        self.current_home: Path | None = None
+        self.orig_agents_exists = False
+        self.orig_agents_sha: str | None = None
+        self._counter = 0
+
+    def snapshot(self) -> None:
+        agents = self.real_config / "AGENTS.md"
+        self.orig_agents_exists = agents.is_file()
+        self.orig_agents_sha = (
+            hashlib.sha256(agents.read_bytes()).hexdigest() if self.orig_agents_exists else None
+        )
+        self.homes_root = Path(tempfile.mkdtemp(prefix="orch-opencode-homes-"))
+
+    def _model_config(self) -> dict:
+        cfg = {"model": "opencode/muse-spark-1.3-contributor-free",
+               "small_model": "opencode/muse-spark-1.3-contributor-free"}
+        src = self.real_config / "opencode.jsonc"
+        if src.is_file():
+            text = src.read_text(encoding="utf-8", errors="ignore")
+            for key in ("model", "small_model"):
+                m = re.search(rf'"{key}"\s*:\s*"([^"]+)"', text)
+                if m:
+                    cfg[key] = m.group(1)
+        return cfg
+
+    def _new_home(self, default_agent: bool = False) -> Path:
+        assert self.homes_root is not None
+        self._counter += 1
+        home = self.homes_root / f"home{self._counter}"
+        cfg_dir = home / ".config" / "opencode"
+        cfg_dir.mkdir(parents=True)
+        cfg = self._model_config()
+        if default_agent:
+            cfg["default_agent"] = "orchestra"
+        (cfg_dir / "opencode.jsonc").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        self.current_home = home
+        return home
+
+    def _cfg_dir(self) -> Path:
+        assert self.current_home is not None
+        return self.current_home / ".config" / "opencode"
+
+    def set_bare(self) -> None:
+        self._new_home()
+
+    def set_slim_agents(self) -> None:
+        home = self._new_home()
+        shutil.copyfile(REPO_ROOT / "AGENTS.md", self._cfg_dir() / "AGENTS.md")
+        assert home == self.current_home
+
+    def set_orch_full(self) -> None:
+        self._new_home(default_agent=True)
+        cfg_dir = self._cfg_dir()
+        shutil.copyfile(REPO_ROOT / "AGENTS.md", cfg_dir / "AGENTS.md")
+        shutil.copyfile(REPO_ROOT / "ORCHESTRATOR.md", cfg_dir / "ORCHESTRATOR.md")
+        agents_dst = cfg_dir / "agents"
+        agents_dst.mkdir(parents=True)
+        for f in (REPO_ROOT / "agents").glob("*.md"):
+            shutil.copyfile(f, agents_dst / f.name)
+        skills_dst = cfg_dir / "skills"
+        skills_dst.mkdir(parents=True)
+        for name in core_skills():
+            shutil.copytree(REPO_ROOT / "skills" / name, skills_dst / name)
+
+    def env(self) -> dict:
+        assert self.current_home is not None
+        return {
+            "HOME": str(self.current_home),
+            "XDG_DATA_HOME": str(self.current_home / ".local" / "share"),
+            "XDG_CONFIG_HOME": str(self.current_home / ".config"),
+        }
+
+    def restore(self) -> bool:
+        if self.homes_root is not None:
+            shutil.rmtree(self.homes_root, ignore_errors=True)
+            self.homes_root = None
+        agents = self.real_config / "AGENTS.md"
+        if self.orig_agents_exists:
+            return (
+                agents.is_file()
+                and hashlib.sha256(agents.read_bytes()).hexdigest() == self.orig_agents_sha
+            )
+        return not agents.exists()
+
+
+def invoke_opencode(cli_bin, workdir: Path, temp_root: Path, prompt: str,
+                    env: dict | None = None, timeout: int = 300) -> dict:
+    assert_outside_repo(workdir)
+    assert_inside_temp(workdir, temp_root)
+    start = time.monotonic()
+    run_env = {**os.environ, **(env or {})}
+    try:
+        proc = subprocess.run(
+            [str(cli_bin), "run", "--standalone", "--format", "json", "--auto", prompt],
+            cwd=workdir, capture_output=True, text=True, timeout=timeout,
+            check=False, env=run_env,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "exit": -1, "response": "", "usage": parse_usage("opencode", {"usage": {}}),
+            "duration_s": round(time.monotonic() - start, 2), "turns": None,
+            "error": f"timeout after {timeout}s",
+        }
+    except OSError as exc:
+        return {
+            "exit": -1, "response": "", "usage": parse_usage("opencode", {"usage": {}}),
+            "duration_s": round(time.monotonic() - start, 2), "turns": None,
+            "error": str(exc),
+        }
+    texts: list[str] = []
+    inp = out = rsn = cache_read = 0
+    turns = 0
+    for line in (proc.stdout or "").splitlines():
+        try:
+            event = json.loads(line)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        part = event.get("part") or {}
+        if event.get("type") == "text" and part.get("text"):
+            texts.append(str(part["text"]))
+        elif event.get("type") == "step_finish":
+            turns += 1
+            tokens = part.get("tokens") or {}
+            inp += int(tokens.get("input", 0) or 0)
+            out += int(tokens.get("output", 0) or 0)
+            rsn += int(tokens.get("reasoning", 0) or 0)
+            cache_read += int((tokens.get("cache") or {}).get("read", 0) or 0)
+    usage = parse_usage("opencode", {"usage": {
+        "input": inp, "output": out, "reasoning": rsn,
+        "cache_read": cache_read, "total": inp + out + rsn,
+    }})
+    response = "\n".join(texts).strip() or (proc.stdout or "").strip()[:500]
+    return {
+        "exit": proc.returncode, "response": response, "usage": usage,
+        "duration_s": round(time.monotonic() - start, 2), "turns": turns or None,
+    }
+
+
+def _run_live_loop(*, host: str, state, invoke, conditions: tuple[str, ...], runs: int,
+                   max_tokens: int, out_path: Path | None = None) -> int:
     temp_root = Path(tempfile.mkdtemp(prefix="orch-complex-ab-"))
-    state = AgyGlobalState(home)
     records: list[dict] = []
     cumulative = 0
     truncated = False
@@ -592,7 +756,7 @@ def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
                     else:
                         calls = [(task["id"], task["prompt"], "")]
                     for label, prompt, phase in calls:
-                        rec = invoke_agy(cli_bin, base, temp_root, prompt)
+                        rec = invoke(base, temp_root, prompt, cond)
                         cumulative += rec["usage"]["total"]
                         if task["id"] == "c4_multi_session":
                             ok, detail = (
@@ -643,7 +807,7 @@ def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps({
-            "host": "agy", "conditions": list(conditions), "runs": runs,
+            "host": host, "conditions": list(conditions), "runs": runs,
             "max_tokens": max_tokens, "cumulative_tokens": cumulative,
             "truncated": truncated, "restore_ok": restore_ok,
             "summary": summary, "records": records,
@@ -651,6 +815,92 @@ def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
         print(f"Wrote results JSON: {out_path}")
     return 2 if truncated or not restore_ok else 0
 
+
+def run_live_agy(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
+                 max_tokens: int, out_path: Path | None = None) -> int:
+    state = AgyGlobalState(home)
+    return _run_live_loop(
+        host="agy", state=state,
+        invoke=lambda wd, tr, p, c: invoke_agy(cli_bin, wd, tr, p),
+        conditions=conditions, runs=runs, max_tokens=max_tokens, out_path=out_path,
+    )
+
+
+def run_live_opencode(*, home: Path, cli_bin, conditions: tuple[str, ...], runs: int,
+                      max_tokens: int, out_path: Path | None = None,
+                      floor_probe: bool = False) -> int:
+    state = OpencodeIsolatedState(home)
+    if not floor_probe:
+        return _run_live_loop(
+            host="opencode", state=state,
+            invoke=lambda wd, tr, p, c: invoke_opencode(cli_bin, wd, tr, p, env=state.env()),
+            conditions=conditions, runs=runs, max_tokens=max_tokens, out_path=out_path,
+        )
+
+    temp_root = Path(tempfile.mkdtemp(prefix="orch-opencode-floor-"))
+    records: list[dict] = []
+    cumulative = 0
+    truncated = False
+    restore_ok = False
+    try:
+        state.snapshot()
+        setters = {
+            "bare": state.set_bare,
+            "slim_agents": state.set_slim_agents,
+            "orch_full": state.set_orch_full,
+        }
+        done = False
+        for cond in conditions:
+            if done:
+                break
+            setters[cond]()
+            for run_i in range(1, runs + 1):
+                base = temp_root / cond / f"run{run_i}"
+                base.mkdir(parents=True)
+                rec = invoke_opencode(cli_bin, base, temp_root, "Reply with exactly: OK", env=state.env())
+                cumulative += rec["usage"]["total"]
+                records.append({
+                    "condition": cond, "run": run_i, "exit": rec["exit"],
+                    "response": rec["response"][:100], "usage": rec["usage"],
+                    "duration_s": rec["duration_s"],
+                })
+                print(
+                    f"[floor:{cond}] run{run_i} input={rec['usage']['input']} "
+                    f"total={rec['usage']['total']} cum={cumulative} exit={rec['exit']}",
+                    flush=True,
+                )
+                if cumulative > max_tokens:
+                    truncated = True
+                    done = True
+                    break
+    finally:
+        try:
+            restore_ok = state.restore()
+        except Exception as exc:  # noqa: BLE001
+            print(f"ERROR: isolated state restore failed: {exc}", file=sys.stderr)
+            restore_ok = False
+        shutil.rmtree(temp_root, ignore_errors=True)
+
+    floor: dict[str, dict] = {}
+    for cond in conditions:
+        inputs = [r["usage"]["input"] for r in records if r["condition"] == cond]
+        floor[cond] = {
+            "runs_input": inputs,
+            "median_input": int(statistics.median(inputs)) if inputs else None,
+        }
+        print(f"FLOOR {cond}: median_input={floor[cond]['median_input']} runs={inputs}")
+    print(f"FLOOR cumulative_tokens={cumulative} truncated={truncated} restore_ok={restore_ok}")
+
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps({
+            "host": "opencode", "floor_probe": True, "conditions": list(conditions),
+            "runs": runs, "max_tokens": max_tokens, "cumulative_tokens": cumulative,
+            "truncated": truncated, "restore_ok": restore_ok,
+            "floor": floor, "records": records,
+        }, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote results JSON: {out_path}")
+    return 2 if truncated or not restore_ok else 0
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Opt-in Complex-task A/B harness (defaults to --dry-run)")
@@ -665,6 +915,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="Prepare fixtures only; zero live API calls")
     parser.add_argument("--self-test", action="store_true", help="Run fixture/oracle/safety self-test (no API calls)")
     parser.add_argument("--live", action="store_true", help="Execute live CLI calls (requires explicit flag)")
+    parser.add_argument("--floor-probe", action="store_true", help="OpenCode only: measure per-condition input floor with a trivial prompt")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -678,7 +929,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: --conditions must be a non-empty subset of {CONDITIONS}", file=sys.stderr)
         return 2
 
-    planned_invocations = len(conditions) * args.runs * 5  # c1, c2, c3, c4_r1, c4_r2
+    planned_invocations = (
+        len(conditions) * args.runs if args.floor_probe
+        else len(conditions) * args.runs * 5  # c1, c2, c3, c4_r1, c4_r2
+    )
     if planned_invocations > args.max_runs:
         print(
             f"STOP: planned {planned_invocations} invocations exceeds --max-runs={args.max_runs}",
@@ -699,9 +953,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: '{args.host}' CLI not found on PATH", file=sys.stderr)
         return 2
 
-    if args.host != "agy":
-        print(f"ERROR: live driver for host={args.host} deferred (OpenCode Stage C driver separate; binary found: {cli_bin})", file=sys.stderr)
+    if args.floor_probe and args.host != "opencode":
+        print("ERROR: --floor-probe is only supported for --host opencode", file=sys.stderr)
         return 2
+
+    if args.host == "opencode":
+        return run_live_opencode(
+            home=args.home, cli_bin=cli_bin, conditions=conditions, runs=args.runs,
+            max_tokens=args.max_tokens, out_path=args.out,
+            floor_probe=args.floor_probe,
+        )
 
     return run_live_agy(
         home=args.home, cli_bin=cli_bin, conditions=conditions, runs=args.runs,

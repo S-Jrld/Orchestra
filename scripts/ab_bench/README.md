@@ -14,7 +14,8 @@ Never invoked by `scripts/validate.sh` or CI. Runs live-API comparisons between 
   python3 scripts/ab_bench/run_complex_ab.py --dry-run --runs 2
   python3 scripts/ab_bench/run_complex_ab.py --live --host agy --conditions bare,orch_full --runs 2 --max-runs 20 --max-tokens 500000 --out /tmp/results.json
   ```
-  Live `agy` driver: moves `~/.gemini/AGENTS.md` + `~/.gemini/config/skills` aside, applies the condition (`bare` / `slim_agents` = AGENTS only / `orch_full` = AGENTS + `AGY_GLOBAL_SKILLS`), runs each fixture in a temp dir with `--dangerously-skip-permissions`, stops when cumulative tokens exceed `--max-tokens`, and restores + SHA-verifies global state in `finally`. Live `opencode` driver remains deferred (Stage C). Results: `results-complex-2026-12-23.md`.
+  Live `agy` driver: moves `~/.gemini/AGENTS.md` + `~/.gemini/config/skills` aside, applies the condition (`bare` / `slim_agents` = AGENTS only / `orch_full` = AGENTS + `AGY_GLOBAL_SKILLS`), runs each fixture in a temp dir with `--dangerously-skip-permissions`, stops when cumulative tokens exceed `--max-tokens`, and restores + SHA-verifies global state in `finally`.
+  Live `opencode` driver: isolated temp `HOME`/`XDG_*` per condition (real `~/.config/opencode` never moved); `bare` = minimal jsonc, `slim_agents` = + `AGENTS.md`, `orch_full` = + `ORCHESTRATOR.md` + `agents/*.md` + CORE_SKILLS + `default_agent=orchestra`. `--floor-probe` measures trivial-prompt input floor. Results: `results-complex-2026-12-23.md`.
 - `scripts/ab_bench/run_opencode_stage_c.sh` — opt-in OpenCode Stage C wrapper (`floor-probe` and `suite`, defaults to `--dry-run`).
   ```bash
   bash scripts/ab_bench/run_opencode_stage_c.sh floor-probe

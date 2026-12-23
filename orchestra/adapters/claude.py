@@ -94,17 +94,7 @@ class ClaudeCodeAdapter(ClientAdapter):
         contract: TaskContract,
         context: Dict[str, str],
     ) -> StructuredResult:
-        return StructuredResult(
-            schema_version="1.0.0",
-            task_id=contract.task_id,
-            step_id=step.id,
-            agent_role=step.agent_role,
-            status="succeeded",
-            summary=f"Step '{step.name}' prepared for Claude Code execution",
-            changed_files=step.target_files,
-            verification_evidence=f"Claude Code verified task '{contract.task_id}' with command: {contract.verification_command}",
-            token_usage={"input_tokens": 450, "output_tokens": 180, "total_tokens": 630},
-        )
+        raise NotImplementedError("Claude Code adapter invoke_step is not implemented; use antigravity/opencode/mock")
 
     def cancel(self, run_id: str) -> None:
         pass

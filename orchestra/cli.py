@@ -407,9 +407,9 @@ class OrchestraCLI:
 
     def _build_adapter(self, name: str):
         if name == "opencode":
-            return OpenCodeAdapter()
+            return OpenCodeAdapter(workspace_root=str(self.workspace_root))
         if name == "antigravity":
-            return AntigravityAdapter()
+            return AntigravityAdapter(str(self.workspace_root))
         if name == "cursor":
             return CursorAdapter()
         if name == "claude":

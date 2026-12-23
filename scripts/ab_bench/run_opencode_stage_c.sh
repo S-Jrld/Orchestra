@@ -39,8 +39,8 @@ case "$CMD" in
             echo "ERROR: opencode CLI not found on PATH" >&2
             exit 2
         fi
-        echo "ERROR: live OpenCode floor-probe requires backing up ~/.config/opencode/skills and setting explicit token cap first." >&2
-        exit 2
+        # Isolated-HOME driver: real ~/.config/opencode is never moved.
+        exec python3 "$SCRIPT_DIR/run_complex_ab.py" --live --host opencode --floor-probe "$@"
         ;;
     suite)
         exec python3 "$SCRIPT_DIR/run_complex_ab.py" --host opencode "$@"

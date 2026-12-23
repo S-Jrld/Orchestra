@@ -427,7 +427,10 @@ class WorkflowEngine:
                         target_path=step.target_files[0] if step.target_files else None,
                         approved=False,
                     )
-                    exit_code, output = self.verifier.run_command(step.verification_command)
+                    exit_code, output = self.verifier.run_command(
+                        step.verification_command,
+                        cwd=str(getattr(self.state_manager, "root", Path("."))),
+                    )
                     if exit_code != 0:
                         raise RuntimeError(
                             f"Verification failed with exit code {exit_code}: {output[:200]}"

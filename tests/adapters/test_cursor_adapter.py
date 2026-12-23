@@ -82,9 +82,8 @@ class TestCursorAdapter(unittest.TestCase):
             acceptance_criteria=["Tests green"],
             verification_command="pytest",
         )
-        res = adapter.invoke_step(step, contract, {})
-        self.assertEqual(res.status, "succeeded")
-        self.assertIn("src/app.py", res.changed_files)
+        with self.assertRaises(NotImplementedError):
+            adapter.invoke_step(step, contract, {})
 
 
 if __name__ == "__main__":
