@@ -32,6 +32,10 @@ from orchestra.workflow.state import RunStateManager
 from orchestra.workflow.verifier import WorkflowVerifier
 
 
+class WorkflowStoppedError(RuntimeError):
+    """User-requested stop at an interactive gate."""
+
+
 class WorkflowEngine:
     """Executes declarative workflow DAGs with deterministic state management, concurrency, and verification."""
 
@@ -91,6 +95,9 @@ class WorkflowEngine:
             if outcome == "waiting":
                 return self.state_manager.load_run(actual_run_id)
             self._finalize_run(actual_run_id, step_results)
+        except WorkflowStoppedError:
+            self.state_manager.complete_run(actual_run_id, RunStatus.CANCELLED)
+            return self.state_manager.load_run(actual_run_id)
         except Exception:
             self.state_manager.complete_run(actual_run_id, RunStatus.FAILED)
             raise
@@ -263,9 +270,9 @@ class WorkflowEngine:
         raise ValueError(f"Invalid choice '{answer}' for gate '{gate.question}': expected one of {option_ids}")
 
     def _resolve_choice_gate(
-        self, run_id: str, step: WorkflowStep
+        self, run_id: str, step: WorkflowStep, gate_attr: str = "choice_gate"
     ) -> Optional[Tuple[Optional[str], Optional[str]]]:
-        gate = step.choice_gate
+        gate = getattr(step, gate_attr)
         assert gate is not None
         if self.choice_provider is not None:
             resolution = self._validate_choice(gate, self.choice_provider(gate, step))
@@ -279,7 +286,7 @@ class WorkflowEngine:
                 raise ValueError("Choice gate has no options")
             resolution = (gate.options[0].id, None)
         else:
-            self._save_choice_gate(run_id, step)
+            self._save_choice_gate(run_id, step, gate_attr=gate_attr)
             with self._lock:
                 self.state_manager.update_step(run_id, step.id, StepStatus.WAITING_APPROVAL)
                 self.state_manager.mark_waiting(run_id)
@@ -288,13 +295,15 @@ class WorkflowEngine:
             self.state_manager.record_choice(run_id, step.id, resolution[0], resolution[1])
         return resolution
 
-    def _save_choice_gate(self, run_id: str, step: WorkflowStep) -> None:
+    def _save_choice_gate(self, run_id: str, step: WorkflowStep, gate_attr: str = "choice_gate") -> None:
         workspace_root = getattr(self.state_manager, "root", Path("."))
         checkpoint_dir = Path(workspace_root) / ".orchestra" / "runs" / run_id / "checkpoints"
         try:
             checkpoint_dir.mkdir(parents=True, exist_ok=True)
-            data = {"run_id": run_id, "step_id": step.id, "gate": asdict(step.choice_gate)}
-            (checkpoint_dir / f"{step.id}_choice_gate.json").write_text(
+            gate = getattr(step, gate_attr)
+            suffix = "choice_gate" if gate_attr == "choice_gate" else gate_attr
+            data = {"run_id": run_id, "step_id": step.id, "gate": asdict(gate), "gate_attr": gate_attr}
+            (checkpoint_dir / f"{step.id}_{suffix}.json").write_text(
                 json.dumps(data, indent=2), encoding="utf-8"
             )
         except Exception:
@@ -436,6 +445,28 @@ class WorkflowEngine:
                             f"Verification failed with exit code {exit_code}: {output[:200]}"
                         )
 
+                # Mid-task post-step question gate (optional)
+                if step.post_choice_gate is not None:
+                    post_resolution = self._resolve_choice_gate(run_id, step, gate_attr="post_choice_gate")
+                    if post_resolution is None:
+                        raise RuntimeError(
+                            f"Post-step question for '{step.id}' requires interactive provider or on_non_interactive policy"
+                        )
+                    selected = (post_resolution[0] or "").strip().lower()
+                    if selected in {"stop", "abort", "cancel"}:
+                        with self._lock:
+                            step_results[step.id] = result
+                            self.state_manager.update_step(
+                                run_id, step.id, StepStatus.SUCCEEDED,
+                                token_usage={"input_tokens": in_tok, "output_tokens": out_tok, "total_tokens": in_tok + out_tok},
+                                retry_count=retries,
+                            )
+                        self._save_checkpoint(run_id, step, result)
+                        raise WorkflowStoppedError(f"Workflow stopped by user at post-step question for '{step.id}'")
+                    contract.input_artifacts["post_step_choice"] = post_resolution[0] or ""
+                    if post_resolution[1]:
+                        contract.input_artifacts["post_step_custom_text"] = post_resolution[1]
+
                 # Step Succeeded
                 with self._lock:
                     step_results[step.id] = result
@@ -451,12 +482,13 @@ class WorkflowEngine:
                 self._save_checkpoint(run_id, step, result)
                 return
 
-            except (SecurityViolationError, BudgetExceededError) as fatal:
+            except (SecurityViolationError, BudgetExceededError, WorkflowStoppedError) as fatal:
                 with self._lock:
+                    status = StepStatus.SUCCEEDED if isinstance(fatal, WorkflowStoppedError) else StepStatus.FAILED
                     self.state_manager.update_step(
                         run_id,
                         step.id,
-                        StepStatus.FAILED,
+                        status,
                         error_message=str(fatal),
                         retry_count=retries,
                     )

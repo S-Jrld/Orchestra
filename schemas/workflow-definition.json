@@ -112,6 +112,31 @@
               "on_non_interactive": { "type": "string", "enum": ["fail", "recommended", "first"], "default": "fail" }
             }
           },
+          "post_choice_gate": {
+            "type": "object",
+            "required": ["question", "options"],
+            "additionalProperties": false,
+            "properties": {
+              "question": { "type": "string", "minLength": 1 },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "label"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "label": { "type": "string", "minLength": 1 },
+                    "description": { "type": "string" },
+                    "recommended": { "type": "boolean", "default": false }
+                  }
+                }
+              },
+              "allow_custom": { "type": "boolean", "default": false },
+              "on_non_interactive": { "type": "string", "enum": ["fail", "recommended", "first"], "default": "fail" }
+            }
+          },
           "budget_fraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
           "preconditions": {
             "type": "array",

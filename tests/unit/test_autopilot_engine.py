@@ -226,6 +226,34 @@ class TestBatchedGatesAndLoopSafety(unittest.TestCase):
     def test_antigravity_adapter_declares_choice_gate(self):
         self.assertTrue(AntigravityAdapter().get_capabilities().get("supports_choice_gate"))
 
+    def test_post_choice_gate_can_stop_workflow(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            wf = _wf("post-gate", [
+                WorkflowStep(
+                    id="s1", name="s1", agent_role="tester",
+                    verification_command="python3 -c \"pass\"",
+                    post_choice_gate=ChoiceGate(
+                        question="Continue?",
+                        options=[
+                            ChoiceOption(id="continue", label="Continue", recommended=True),
+                            ChoiceOption(id="stop", label="Stop"),
+                        ],
+                        on_non_interactive="fail",
+                    ),
+                ),
+                WorkflowStep(id="s2", name="s2", agent_role="tester", dependencies=["s1"],
+                             verification_command="python3 -c \"pass\""),
+            ])
+            adapter = _FakeAdapter(lambda step, contract, ctx: _res(step, contract))
+            state = RunStateManager(root)
+            profile = BudgetLimit(max_calls=20, max_total_tokens=100000, max_input_tokens=50000, max_output_tokens=50000)
+            engine = WorkflowEngine(wf, adapter, state, BudgetManager(profile), SecurityPolicyEngine(root),
+                                    choice_provider=lambda gate, step: "stop")
+            record = engine.run(task_description="t")
+            self.assertEqual(record.status, RunStatus.CANCELLED)
+            self.assertEqual(adapter.calls, ["s1"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -391,6 +391,7 @@ class OrchestraCLI:
                 target_files=s.get("target_files", []),
                 verification_command=s.get("verification_command"),
                 choice_gate=ChoiceGate.from_dict(s["choice_gate"]) if s.get("choice_gate") else None,
+                post_choice_gate=ChoiceGate.from_dict(s["post_choice_gate"]) if s.get("post_choice_gate") else None,
             )
             for s in data["steps"]
         ]
