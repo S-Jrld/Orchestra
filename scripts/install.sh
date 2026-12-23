@@ -14,13 +14,15 @@ Usage: $(basename "$0") [target] [options]
 Targets:
   opencode      Install Orchestra as the global OpenCode constitution and single primary agent
   skill <id> [target]  Install one additional skill on demand (opencode [default] or antigravity)
-  antigravity   Install Orchestra rules to ~/.gemini/antigravity-cli/ and skills to .agents/skills/
+  antigravity   Install Orchestra rules to ~/.gemini/AGENTS.md (+ lazy protocols/templates) and subset skills to ~/.gemini/config/skills/
   project <dir> Install Orchestra into a specific project repository
   uninstall <opencode|antigravity>  Safely remove Orchestra configurations
   help          Show this message
 
 Options:
   --dry-run     Simulate changes without modifying filesystem
+  --opt-in      Install lazy scripts/templates only — zero ambient global load (default)
+  --always-on   Also install global always-loaded AGENTS.md and default skills subset
 
 Examples:
   ./scripts/install.sh opencode
@@ -51,12 +53,17 @@ AGY_GLOBAL_SKILLS=(
 
 TARGET="${1:-help}"
 DRY_RUN=false
+INSTALL_MODE="opt-in"
 ARG2="${2:-}"
 ARG3="${3:-}"
 
-if [ "$ARG2" == "--dry-run" ] || [ "$ARG3" == "--dry-run" ] || [ "${1:-}" == "--dry-run" ]; then
-    DRY_RUN=true
-fi
+for _arg in "$@"; do
+    case "$_arg" in
+        --dry-run) DRY_RUN=true ;;
+        --always-on) INSTALL_MODE="always-on" ;;
+        --opt-in) INSTALL_MODE="opt-in" ;;
+    esac
+done
 
 safe_copy() {
     local src="$1"
@@ -84,19 +91,24 @@ case "$TARGET" in
         safe_mkdir "$DEST_DIR"
         safe_mkdir "$AGENTS_DIR"
 
-        # 1. Back up and install constitution & router
-        if [ -f "$DEST_DIR/AGENTS.md" ]; then
-            BACKUP="$DEST_DIR/AGENTS.md.bak.$(date +%Y%m%d%H%M%S)"
-            if [ "$DRY_RUN" = false ]; then
-                cp "$DEST_DIR/AGENTS.md" "$BACKUP"
-                echo "Backed up existing AGENTS.md to $BACKUP"
-            else
-                echo "[DRY-RUN] would backup $DEST_DIR/AGENTS.md -> $BACKUP"
+        # 1. Back up and install constitution & router (--always-on only; default opt-in is 0 ambient tokens)
+        if [ "$INSTALL_MODE" == "always-on" ]; then
+            if [ -f "$DEST_DIR/AGENTS.md" ]; then
+                BACKUP="$DEST_DIR/AGENTS.md.bak.$(date +%Y%m%d%H%M%S)"
+                if [ "$DRY_RUN" = false ]; then
+                    cp "$DEST_DIR/AGENTS.md" "$BACKUP"
+                    echo "Backed up existing AGENTS.md to $BACKUP"
+                else
+                    echo "[DRY-RUN] would backup $DEST_DIR/AGENTS.md -> $BACKUP"
+                fi
             fi
+            safe_copy "$SCRIPT_DIR/AGENTS.md" "$DEST_DIR/AGENTS.md"
+            echo "✓ Installed always-on AGENTS.md to $DEST_DIR"
+        else
+            echo "✓ Opt-in mode: skipped global AGENTS.md (0 ambient tokens)"
         fi
-        safe_copy "$SCRIPT_DIR/AGENTS.md" "$DEST_DIR/AGENTS.md"
         safe_copy "$SCRIPT_DIR/ORCHESTRATOR.md" "$DEST_DIR/ORCHESTRATOR.md"
-        echo "✓ Installed AGENTS.md and ORCHESTRATOR.md to $DEST_DIR"
+        echo "✓ Installed lazy ORCHESTRATOR.md to $DEST_DIR"
 
         # 2. Install Orchestra agent suite
         for a_file in "$SCRIPT_DIR"/agents/*.md; do
@@ -107,43 +119,47 @@ case "$TARGET" in
         # 2b. Install protocols, templates, and portable skills (referenced by AGENTS.md/ORCHESTRATOR.md)
         safe_mkdir "$DEST_DIR/protocols"
         safe_mkdir "$DEST_DIR/templates"
-        safe_mkdir "$DEST_DIR/skills"
         for p_file in "$SCRIPT_DIR"/protocols/*.md; do
             safe_copy "$p_file" "$DEST_DIR/protocols/"
         done
         for t_file in "$SCRIPT_DIR"/templates/*.md; do
             safe_copy "$t_file" "$DEST_DIR/templates/"
         done
-        # Copy core skills only (ADR-0003). Prune repo-shipped non-core skills
-        # from prior full installs; user-authored skills (name not in repo) stay.
-        for s_name in "${CORE_SKILLS[@]}"; do
-            s_dir="$SCRIPT_DIR/skills/$s_name"
-            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
-                if [ "$DRY_RUN" = false ]; then
-                    rm -rf "$DEST_DIR/skills/$s_name"
-                    cp -r "$s_dir" "$DEST_DIR/skills/"
-                else
-                    echo "[DRY-RUN] copy core skill $s_name -> $DEST_DIR/skills/"
-                fi
-            fi
-        done
-        for s_dir in "$SCRIPT_DIR"/skills/*; do
-            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
-                s_name=$(basename "$s_dir")
-                case " ${CORE_SKILLS[*]} " in
-                    *" $s_name "*) continue ;;
-                esac
-                if [ -d "$DEST_DIR/skills/$s_name" ]; then
+        if [ "$INSTALL_MODE" == "always-on" ]; then
+            safe_mkdir "$DEST_DIR/skills"
+            # Copy core skills only (ADR-0003). Prune repo-shipped non-core skills
+            # from prior full installs; user-authored skills (name not in repo) stay.
+            for s_name in "${CORE_SKILLS[@]}"; do
+                s_dir="$SCRIPT_DIR/skills/$s_name"
+                if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
                     if [ "$DRY_RUN" = false ]; then
                         rm -rf "$DEST_DIR/skills/$s_name"
-                        echo "  pruned non-core skill $s_name (reinstall: $0 skill $s_name)"
+                        cp -r "$s_dir" "$DEST_DIR/skills/"
                     else
-                        echo "[DRY-RUN] prune non-core skill $s_name from $DEST_DIR/skills/"
+                        echo "[DRY-RUN] copy core skill $s_name -> $DEST_DIR/skills/"
                     fi
                 fi
-            fi
-        done
-        echo "✓ Installed protocols/, templates/, and core skills/ to $DEST_DIR (others on demand: $0 skill <id>)"
+            done
+            for s_dir in "$SCRIPT_DIR"/skills/*; do
+                if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                    s_name=$(basename "$s_dir")
+                    case " ${CORE_SKILLS[*]} " in
+                        *" $s_name "*) continue ;;
+                    esac
+                    if [ -d "$DEST_DIR/skills/$s_name" ]; then
+                        if [ "$DRY_RUN" = false ]; then
+                            rm -rf "$DEST_DIR/skills/$s_name"
+                            echo "  pruned non-core skill $s_name (reinstall: $0 skill $s_name)"
+                        else
+                            echo "[DRY-RUN] prune non-core skill $s_name from $DEST_DIR/skills/"
+                        fi
+                    fi
+                fi
+            done
+            echo "✓ Installed protocols/, templates/, and core skills/ to $DEST_DIR (others on demand: $0 skill <id>)"
+        else
+            echo "✓ Opt-in mode: skipped global CORE_SKILLS catalog (install on demand: $0 skill <id>)"
+        fi
 
         # 2c. Context handoff artifacts (schema + plugin), then register plugin.
         safe_mkdir "$DEST_DIR/schemas"
@@ -253,16 +269,20 @@ NODEEOF
         DEST_DIR="$HOME/.gemini"
         GLOBAL_RULES="$DEST_DIR/AGENTS.md"
         safe_mkdir "$DEST_DIR"
-        if [ -f "$GLOBAL_RULES" ] && ! grep -q "ORCHESTRA KERNEL" "$GLOBAL_RULES"; then
-            GLOBAL_BAK="$GLOBAL_RULES.bak.$(date +%Y%m%d%H%M%S)"
-            if [ "$DRY_RUN" = false ]; then
-                cp "$GLOBAL_RULES" "$GLOBAL_BAK"
-                echo "Backed up existing ~/.gemini/AGENTS.md to $GLOBAL_BAK"
-            else
-                echo "[DRY-RUN] would backup $GLOBAL_RULES -> $GLOBAL_BAK"
+        if [ "$INSTALL_MODE" == "always-on" ]; then
+            if [ -f "$GLOBAL_RULES" ] && ! grep -q "ORCHESTRA KERNEL" "$GLOBAL_RULES"; then
+                GLOBAL_BAK="$GLOBAL_RULES.bak.$(date +%Y%m%d%H%M%S)"
+                if [ "$DRY_RUN" = false ]; then
+                    cp "$GLOBAL_RULES" "$GLOBAL_BAK"
+                    echo "Backed up existing ~/.gemini/AGENTS.md to $GLOBAL_BAK"
+                else
+                    echo "[DRY-RUN] would backup $GLOBAL_RULES -> $GLOBAL_BAK"
+                fi
             fi
+            safe_copy "$SCRIPT_DIR/AGENTS.md" "$GLOBAL_RULES"
+        else
+            echo "✓ Opt-in mode: skipped global $GLOBAL_RULES (0 ambient tokens)"
         fi
-        safe_copy "$SCRIPT_DIR/AGENTS.md" "$GLOBAL_RULES"
         safe_copy "$SCRIPT_DIR/ORCHESTRATOR.md" "$DEST_DIR/ORCHESTRATOR.md"
         safe_mkdir "$DEST_DIR/protocols"
         safe_mkdir "$DEST_DIR/templates"
@@ -272,40 +292,44 @@ NODEEOF
         for t_file in "$SCRIPT_DIR"/templates/*.md; do
             safe_copy "$t_file" "$DEST_DIR/templates/"
         done
-        echo "✓ Orchestra constitution copied to $GLOBAL_RULES (+ lazy ORCHESTRATOR.md, protocols/, templates/)."
+        echo "✓ Lazy Orchestra files copied to $DEST_DIR (ORCHESTRATOR.md, protocols/, templates/)."
 
-        # Install probe-sized global skills subset into ~/.gemini/config/skills/ (ADR-0004).
-        # Prune ONLY repo-shipped non-subset skills; user-authored skills stay.
-        AGY_SKILLS_DIR="$HOME/.gemini/config/skills"
-        safe_mkdir "$AGY_SKILLS_DIR"
-        for s_name in "${AGY_GLOBAL_SKILLS[@]}"; do
-            s_dir="$SCRIPT_DIR/skills/$s_name"
-            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
-                if [ "$DRY_RUN" = false ]; then
-                    rm -rf "$AGY_SKILLS_DIR/$s_name"
-                    cp -r "$s_dir" "$AGY_SKILLS_DIR/"
-                else
-                    echo "[DRY-RUN] copy agy global skill $s_name -> $AGY_SKILLS_DIR/"
-                fi
-            fi
-        done
-        for s_dir in "$SCRIPT_DIR"/skills/*; do
-            if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
-                s_name=$(basename "$s_dir")
-                case " ${AGY_GLOBAL_SKILLS[*]} " in
-                    *" $s_name "*) continue ;;
-                esac
-                if [ -d "$AGY_SKILLS_DIR/$s_name" ]; then
+        if [ "$INSTALL_MODE" == "always-on" ]; then
+            # Install probe-sized global skills subset into ~/.gemini/config/skills/ (ADR-0004).
+            # Prune ONLY repo-shipped non-subset skills; user-authored skills stay.
+            AGY_SKILLS_DIR="$HOME/.gemini/config/skills"
+            safe_mkdir "$AGY_SKILLS_DIR"
+            for s_name in "${AGY_GLOBAL_SKILLS[@]}"; do
+                s_dir="$SCRIPT_DIR/skills/$s_name"
+                if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
                     if [ "$DRY_RUN" = false ]; then
                         rm -rf "$AGY_SKILLS_DIR/$s_name"
-                        echo "  pruned non-subset agy skill $s_name (reinstall: $0 skill $s_name antigravity)"
+                        cp -r "$s_dir" "$AGY_SKILLS_DIR/"
                     else
-                        echo "[DRY-RUN] prune non-subset agy skill $s_name from $AGY_SKILLS_DIR/"
+                        echo "[DRY-RUN] copy agy global skill $s_name -> $AGY_SKILLS_DIR/"
                     fi
                 fi
-            fi
-        done
-        echo "✓ Installed AGY_GLOBAL_SKILLS (${AGY_GLOBAL_SKILLS[*]}) -> $AGY_SKILLS_DIR"
+            done
+            for s_dir in "$SCRIPT_DIR"/skills/*; do
+                if [ -d "$s_dir" ] && [ -f "$s_dir/SKILL.md" ]; then
+                    s_name=$(basename "$s_dir")
+                    case " ${AGY_GLOBAL_SKILLS[*]} " in
+                        *" $s_name "*) continue ;;
+                    esac
+                    if [ -d "$AGY_SKILLS_DIR/$s_name" ]; then
+                        if [ "$DRY_RUN" = false ]; then
+                            rm -rf "$AGY_SKILLS_DIR/$s_name"
+                            echo "  pruned non-subset agy skill $s_name (reinstall: $0 skill $s_name antigravity)"
+                        else
+                            echo "[DRY-RUN] prune non-subset agy skill $s_name from $AGY_SKILLS_DIR/"
+                        fi
+                    fi
+                fi
+            done
+            echo "✓ Installed AGY_GLOBAL_SKILLS (${AGY_GLOBAL_SKILLS[*]}) -> $AGY_SKILLS_DIR"
+        else
+            echo "✓ Opt-in mode: skipped global AGY_GLOBAL_SKILLS (install on demand: $0 skill <id> antigravity)"
+        fi
 
         LEGACY_RULES="$HOME/.gemini/antigravity-cli/rules/ORCHESTRA_AGENTS.md"
         if [ -f "$LEGACY_RULES" ]; then
@@ -317,8 +341,8 @@ NODEEOF
             fi
         fi
 
-        # Also stage core workspace skills if in an active git workspace (ADR-0003)
-        if [ -d "$SCRIPT_DIR/.agents/skills" ] || [ -d "$SCRIPT_DIR/.git" ]; then
+        # Also stage core workspace skills if in an active git workspace (--always-on only)
+        if [ "$INSTALL_MODE" == "always-on" ] && { [ -d "$SCRIPT_DIR/.agents/skills" ] || [ -d "$SCRIPT_DIR/.git" ]; }; then
             AGENTS_SKILLS="$SCRIPT_DIR/.agents/skills"
             safe_mkdir "$AGENTS_SKILLS"
             for s_name in "${CORE_SKILLS[@]}"; do
@@ -423,6 +447,17 @@ NODEEOF
                 echo "✓ Left $GLOBAL_RULES untouched (not Orchestra-owned)"
             fi
             rm -f "$HOME/.gemini/ORCHESTRATOR.md"
+            for sub in protocols templates; do
+                dst_sub="$HOME/.gemini/$sub"
+                src_sub="$SCRIPT_DIR/$sub"
+                if [ -d "$dst_sub" ] && [ -d "$src_sub" ]; then
+                    for src_file in "$src_sub"/*.md; do
+                        [ -f "$src_file" ] || continue
+                        rm -f "$dst_sub/$(basename "$src_file")"
+                    done
+                    rmdir "$dst_sub" 2>/dev/null || true
+                fi
+            done
             AGY_SKILLS_DIR="$HOME/.gemini/config/skills"
             if [ -d "$AGY_SKILLS_DIR" ]; then
                 for s_dir in "$SCRIPT_DIR"/skills/*; do

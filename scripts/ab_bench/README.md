@@ -5,7 +5,19 @@ Never invoked by `scripts/validate.sh` or CI. Runs live-API comparisons between 
 ## Safety Gates
 - Harness refuses to run with cwd inside the Orchestra repository.
 - `--dangerously-skip-permissions` (`agy`) / `--auto` (OpenCode) are enabled **only** after asserting cwd is inside the temp fixture directory (`%TEMP%\agy-phase4-ab`).
-- Global state (`~/.gemini/AGENTS.md` and `~/.gemini/config/skills/` managed dirs) is backed up before bare runs and restored inside `try/finally` with SHA256 verification.
+- Global state in `run_agy.ps1` moves `~/.gemini/AGENTS.md` and the entire `~/.gemini/config/skills` directory aside before bare runs and restores them inside `try/finally` (verifying `AGENTS.md` SHA256).
+
+## Deciding Complex-Task Harness & Stage C Wrapper
+- `scripts/ab_bench/run_complex_ab.py` — portable stdlib runner covering 4 multi-file Complex tasks (`c1_regression`, `c2_auth_validation`, `c3_ambiguous_spec`, `c4_multi_session`) across `bare`, `slim_agents`, and `orch_full` with strict deterministic oracles, host-native accounting, and explicit `--max-runs` / `--max-tokens` caps. Defaults to `--dry-run`.
+  ```bash
+  python3 scripts/ab_bench/run_complex_ab.py --self-test
+  python3 scripts/ab_bench/run_complex_ab.py --dry-run --runs 2
+  ```
+- `scripts/ab_bench/run_opencode_stage_c.sh` — opt-in OpenCode Stage C wrapper (`floor-probe` and `suite`, defaults to `--dry-run`).
+  ```bash
+  bash scripts/ab_bench/run_opencode_stage_c.sh floor-probe
+  bash scripts/ab_bench/run_opencode_stage_c.sh suite --dry-run --runs 2
+  ```
 
 ## Token Accounting (Host-Native — Do Not Mix)
 - **`agy`**: `thinking_tokens` is **included inside** `output_tokens` and `total_tokens` (`total = input + output`). Never add `thinking_tokens` on top of `output_tokens`.

@@ -98,6 +98,10 @@ class OrchestraCLI:
         wf_run.add_argument("--adapter", default="mock", choices=["mock", "opencode", "antigravity", "cursor", "claude", "codex"])
         wf_run.add_argument("--choice-mode", default="auto", choices=["auto", "terminal", "opencode", "none"],
                             help="How to answer mid-task choice gates (auto: terminal on a TTY, else gate policy)")
+        wf_run.add_argument("--interactive", action="store_true",
+                            help="Batch pending choice gates in-run instead of exiting early")
+        wf_run.add_argument("--max-tokens", type=int, default=None,
+                            help="Override hard total token ceiling for this run")
 
         # spec
         spec_parser = subparsers.add_parser("spec", parents=[base_parser], help="Spec-Driven Development (Spec Kit) operations")
@@ -456,10 +460,22 @@ class OrchestraCLI:
             adapter = self._build_adapter(args.adapter)
 
             profile = BudgetProfileManager.get_profile(wf.tier.value)
+            max_tok_override = getattr(args, "max_tokens", None)
+            if max_tok_override is not None:
+                profile.max_total_tokens = max_tok_override
             b_mgr = BudgetManager(profile)
             sec = SecurityPolicyEngine(self.workspace_root)
-            provider = self._make_choice_provider(getattr(args, "choice_mode", "auto"), args.adapter)
-            engine = WorkflowEngine(wf, adapter, self.state_manager, b_mgr, sec, choice_provider=provider)
+            choice_mode = getattr(args, "choice_mode", "auto")
+            provider = self._make_choice_provider(choice_mode, args.adapter)
+            batch_provider = None
+            if getattr(args, "interactive", False) and provider is not None:
+                def _batch(pending, _p=provider):
+                    return {s.id: _p(g, s) for s, g in pending}
+                batch_provider = _batch
+            engine = WorkflowEngine(
+                wf, adapter, self.state_manager, b_mgr, sec,
+                choice_provider=provider, batch_choice_provider=batch_provider,
+            )
 
             record = engine.run(task_description=wf.name)
             if args.json:
@@ -814,8 +830,21 @@ class OrchestraCLI:
             if orch_stub.exists():
                 orch_stub.unlink()
                 print(f"✓ Removed {orch_stub}")
+            repo_root = Path(__file__).parent.parent
+            for sub in ("protocols", "templates"):
+                dst_dir = home / ".gemini" / sub
+                src_dir = repo_root / sub
+                if dst_dir.is_dir() and src_dir.is_dir():
+                    for src_file in src_dir.glob("*.md"):
+                        dst_file = dst_dir / src_file.name
+                        if dst_file.is_file():
+                            dst_file.unlink()
+                            print(f"✓ Removed {dst_file}")
+                    if not any(dst_dir.iterdir()):
+                        dst_dir.rmdir()
+                        print(f"✓ Removed empty {dst_dir}")
             agy_skills_dir = home / ".gemini" / "config" / "skills"
-            repo_skills_dir = Path(__file__).parent.parent / "skills"
+            repo_skills_dir = repo_root / "skills"
             if agy_skills_dir.is_dir() and repo_skills_dir.is_dir():
                 for s_dir in repo_skills_dir.iterdir():
                     if s_dir.is_dir() and (s_dir / "SKILL.md").is_file():

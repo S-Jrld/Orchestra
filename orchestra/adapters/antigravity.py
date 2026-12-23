@@ -32,6 +32,7 @@ class AntigravityAdapter(ClientAdapter):
             "supports_structured_output": True,  # Antigravity CLI natively supports --json-schema
             "supports_plugins": True,
             "supports_usage_metrics": True,
+            "supports_choice_gate": True,  # ask_question batched prompt or checkpoint fallback
         }
 
     def validate_environment(self) -> Tuple[bool, List[str]]:

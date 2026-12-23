@@ -165,6 +165,11 @@ def _coerce(value: str):
     return v
 
 
+_STRING_FIELDS = frozenset(
+    {"head", "dirty_snapshot_sha", "task", "branch", "created_at"}
+)
+
+
 def parse_frontmatter(text: str) -> Dict[str, object]:
     if not text.startswith("---"):
         raise HandoffError("handoff missing YAML frontmatter")
@@ -177,7 +182,12 @@ def parse_frontmatter(text: str) -> Dict[str, object]:
         if not line or line.startswith("#") or ":" not in line:
             continue
         key, _, val = line.partition(":")
-        meta[key.strip()] = _coerce(val)
+        k = key.strip()
+        if k in _STRING_FIELDS:
+            v = val.strip().strip('"').strip("'")
+            meta[k] = None if v in ("", "null", "~", "None") else v
+        else:
+            meta[k] = _coerce(val)
     return meta
 
 
