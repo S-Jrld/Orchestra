@@ -44,6 +44,8 @@ REQUIRED_FILES=(
     "skills/orchestra-router/SKILL.md"
     "skills/orchestra-router/manifest.json"
     "protocols/KERNEL_REFERENCE.md"
+    "protocols/CLARIFY_GATE.md"
+    "protocols/UX_PRINCIPLES.md"
     "docs/adr-0003-token-efficiency.md"
     "skills/prompt-translator/SKILL.md"
     "skills/prompt-translator/manifest.json"

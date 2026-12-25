@@ -13,6 +13,7 @@
   // Exact interface, schema, or function signature to adhere to
   ```
 - **Verification Command**: `[Exact test or verification command, e.g. pytest tests/test_feature.py]`
+- **Blind Spots & Edge Cases**: [Top failure modes, 1-way doors, and rejected simpler alternative]
 - **Constraints**: [What NOT to touch, maximum line changes, forbidden libraries]
 - **Stop Condition**: [Exact condition to halt and return output to parent]
 ```

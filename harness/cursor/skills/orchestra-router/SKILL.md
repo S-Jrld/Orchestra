@@ -25,6 +25,7 @@ description: Full Orchestra task routing table. Load when intent ambiguous, tier
 |---|---|---|---|
 | **Terse mode / less tokens** | [caveman](../../skills/caveman/SKILL.md) | Ambient | Caveman active, zero fluff, verbatim code |
 | **Translate / sharpen / reframe prompt** | [prompt-translator](../../skills/prompt-translator/SKILL.md) | Normal | Intent restated, ambiguities flagged, sharpened prompt delivered |
+| **Clarify, challenge premise, stress-test plan** | [CLARIFY_GATE](../../protocols/CLARIFY_GATE.md) · [grilling](../../skills/grilling/SKILL.md) | Normal–Complex | Root need verified, edge cases & <=2 options weighed, direction confirmed |
 | **Typo, comment, formatting** | [ENGINEERING_STANDARDS](../../protocols/ENGINEERING_STANDARDS.md) | Tiny | Diff re-read clean, no scope creep |
 | **Feature, bugfix, logic change** | [superpowers](../../skills/superpowers/SKILL.md) | Normal | Red-Green TDD cycle complete, suite green |
 | **Rigorous task, deep-first work** | [poteto-mode](../../skills/poteto-mode/SKILL.md) | Normal–Complex | Playbook selected, principles cited, work verified |
@@ -34,7 +35,7 @@ description: Full Orchestra task routing table. Load when intent ambiguous, tier
 | **Real-engineering implementation** | [tdd](../../skills/tdd/SKILL.md) · [diagnosing-bugs](../../skills/diagnosing-bugs/SKILL.md) · [domain-modeling](../../skills/domain-modeling/SKILL.md) | Normal | Red-green proof or root cause identified |
 | **Spec to tickets, triage, handoff** | [to-spec](../../skills/to-spec/SKILL.md) · [to-tickets](../../skills/to-tickets/SKILL.md) · [triage](../../skills/triage/SKILL.md) · [handoff](../../skills/handoff/SKILL.md) | Normal | Spec/tickets filed with tracker labels, handoff written |
 | **Repo setup wizard** | [setup-matt-pocock-skills](../../skills/setup-matt-pocock-skills/SKILL.md) | Normal | Tracker, triage labels, and docs location configured |
-| **UI component, layout, styling** | [impeccable](../../skills/impeccable/SKILL.md) | Normal | Visual hierarchy verified, a11y baseline met |
+| **UI component, layout, styling** | [UX_PRINCIPLES](../../protocols/UX_PRINCIPLES.md) · [impeccable](../../skills/impeccable/SKILL.md) | Normal | UX laws, edge states, visual hierarchy & a11y baseline met |
 | **Design system, palette, style, fonts** | [ui_ux_pro_max](../../skills/ui_ux_pro_max/SKILL.md) | Normal | Verified style, palette, and font pairing reported |
 | **Codebase discovery, onboarding** | [understand_anything](../../skills/understand_anything/SKILL.md) | Normal | Key modules mapped, guided tour delivered |
 | **External research, social/media, web** | [agent_reach](../../skills/agent_reach/SKILL.md) | Normal | Findings verified across channels, source attributed |

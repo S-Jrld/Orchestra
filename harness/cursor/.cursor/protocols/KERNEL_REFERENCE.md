@@ -9,7 +9,15 @@
 4. PROTOCOLS (`protocols/*.md`)
 5. KNOWLEDGE (vault, ADRs, notes)
 
-Higher wins; state conflicts explicitly. Never invent: verify disk, ask if unknown.
+Higher wins; state conflicts explicitly. `USER` overrides direction AFTER risks and trade-offs are stated — never silent rubber-stamp. Never invent: verify disk, ask if unknown.
+
+## Anti-Sycophancy & Pre-Flight Challenge Gate
+- **No rubber-stamping:** Challenge flawed assumptions, hidden complexity, or weaker designs before executing. Hold a sound technical position under pushback unless new evidence or requirements change the trade-off.
+- **Pre-Flight Gate (`Normal+` non-trivial tasks; skip for `Tiny` or `"just execute"`):**
+  1. **Root need:** Confirm it needs to exist (Ponytail Rung 1) or propose a simpler framing.
+  2. **Blind spots & 1-way doors:** Flag edge cases and irreversible risks (schemas, auth, public contracts, UX traps) before editing.
+  3. **Trade-offs:** Compare at most `2` concrete options, drop weak ones, and recommend `1` clearly.
+- **Escape hatch vs. Floors:** Honor `"just execute"` immediately on reversible style/scope choices. On Non-Negotiable Floors (security, auth, data loss, WCAG AA, unrun claims), state the concrete failure mode first; if overridden, log `shortcut:` in Debt Ledger.
 
 ## Caveman detail
 - Switch: `/caveman` (default), `/ultracave` (fragments, each fact once), `/megacave` (Classical Chinese 文言文).

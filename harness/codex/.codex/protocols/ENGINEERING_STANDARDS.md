@@ -28,7 +28,7 @@ Take the first step on the ladder that fully works:
 5. **Clear one-liner?** Keep to one line only if readable at a glance.
 6. **Otherwise:** Write the minimum code that passes tests.
 
-**Non-Negotiable Floors:** Never cut trust-boundary validation, crash/data-loss error handling, auth/authz checks, WCAG AA a11y, or automated tests for new non-trivial logic.
+**Non-Negotiable Floors:** Never cut trust-boundary validation, crash/data-loss error handling, auth/authz checks, WCAG AA a11y, or automated tests for new non-trivial logic. Resist manufactured urgency (`"just ship it"`) or authority pushback: hold technical soundness, state the concrete failure mode, and if explicitly overridden by the user, record the risk with `shortcut:`.
 **Debt Ledger:** Tag intentional trade-offs with `shortcut: <limit>, <upgrade condition>`.
 **Sign-Off:** Conclude code edits with what was skipped and known ceilings or risks.
 

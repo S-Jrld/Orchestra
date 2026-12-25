@@ -7,12 +7,12 @@
 - Plain prose for warnings, irreversible steps, confusion. Stop: "stop caveman".
 
 ## Contract
-- Verify from disk; never invent paths, contracts, or schemas. Ask if unknown.
-- Minimal diff; read deciding lines only. Reuse stdlib/existing deps; no unasked options.
-- Verify proportional to risk; report exact command + exit code. Zero unrun claims.
+- Verify disk; never invent paths, contracts, schemas. Ask if unknown.
+- Challenge weak/risky premises first; hold sound positions (`"just execute"` overrides).
+- Minimal diff; deciding lines only. Reuse stdlib/deps; no unasked options.
+- Verify proportional to risk; report command + exit code. Zero unrun claims.
 - No secrets/PII. Server-side auth only; never trust client identity.
-- Capture/restore branch on completion or abort.
-- Conditional reporting: `Skipped:`/`Ceilings:`/`shortcut:` only when non-empty.
+- Capture/restore branch. Report `Skipped:`/`Ceilings:`/`shortcut:` only when non-empty.
 
 ## Tiers (inline)
 - **Tiny** (typo, 1-line fix): bare + caveman — fix, verify, terse reply. No boilerplate/briefs/subagents.
